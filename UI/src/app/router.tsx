@@ -1,0 +1,47 @@
+import { createBrowserRouter } from 'react-router-dom'
+import PlaceholderPage from '../components/PlaceholderPage'
+import AppLayout from '../layouts/AppLayout'
+
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />,
+    children: [
+      {
+        index: true,
+        element: (
+          <PlaceholderPage
+            title="Welcome to your workspace"
+            description="Your dashboard workspace is ready for future features."
+          />
+        ),
+      },
+      {
+        path: 'dashboards',
+        element: (
+          <PlaceholderPage
+            title="Dashboards"
+            description="Dashboard capabilities will be introduced in a later feature."
+          />
+        ),
+      },
+      {
+        path: 'connections',
+        element: (
+          <PlaceholderPage
+            title="Connections"
+            description="Connection management will be introduced in a later feature."
+          />
+        ),
+      },
+      {
+        path: '*',
+        element: (
+          <PlaceholderPage
+            title="Page not found"
+            description="This route is not part of the current application shell."
+          />
+        ),
+      },
+    ],
+  },
+])
