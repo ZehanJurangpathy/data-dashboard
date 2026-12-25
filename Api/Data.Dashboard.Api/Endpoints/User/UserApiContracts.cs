@@ -1,5 +1,7 @@
 using Data.Dashboard.Domain;
 
+namespace Data.Dashboard.Api.Endpoints.User;
+
 public sealed record CreateUserRequest(
     string DisplayName,
     string Email,
