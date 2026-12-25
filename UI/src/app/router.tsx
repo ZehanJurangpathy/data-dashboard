@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import PlaceholderPage from '../components/PlaceholderPage'
 import AppLayout from '../layouts/AppLayout'
+import UsersPage from '../features/users/pages/UsersPage'
 
 export const router = createBrowserRouter([
   {
@@ -32,6 +33,10 @@ export const router = createBrowserRouter([
             description="Connection management will be introduced in a later feature."
           />
         ),
+      },
+      {
+        path: 'users',
+        element: <UsersPage />,
       },
       {
         path: '*',
