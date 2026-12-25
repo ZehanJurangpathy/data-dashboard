@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.13.0" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Data.Dashboard.Application\Data.Dashboard.Application.csproj" />
+    <ProjectReference Include="..\Data.Dashboard.Domain\Data.Dashboard.Domain.csproj" />
+    <ProjectReference Include="..\Data.Dashboard.Commands\Data.Dashboard.Commands.csproj" />
+    <ProjectReference Include="..\Data.Dashboard.Queries\Data.Dashboard.Queries.csproj" />
+    <ProjectReference Include="..\Data.Dashboard.Repositories\Data.Dashboard.Repositories.csproj" />
+  </ItemGroup>
+
+</Project>
