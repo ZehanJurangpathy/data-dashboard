@@ -5,6 +5,7 @@ const navigation = [
   { label: 'Overview', to: '/' },
   { label: 'Dashboards', to: '/dashboards' },
   { label: 'Connections', to: '/connections' },
+  { label: 'Users', to: '/users' },
 ]
 
 export default function AppLayout() {

@@ -5,5 +5,9 @@
 - Before implementing API code, read and follow `context/architecture/api-app-structure.md`.
 - The API solution resides under `Api/` and uses .NET 10 Clean Architecture with CQRS/MediatR. Keep project boundaries and references as documented.
 - Use EF Core for the application's own database and Dapper for read-only queries against dashboard-configured SQL Server databases.
+- Never push implementation changes directly to `main`.
+- Before feature implementation, create a new branch named `<featurename>-<short-description>` (for example, `connections-read-only-config`) rather than committing to `main`.
+- Complete and verify the implementation on that branch.
+- Raise a pull request targeting `main` and do not merge unless the user explicitly requests merging.
 - Do not modify application code unless the user asks for application code changes.
 - Preserve existing repository changes; do not overwrite or revert unrelated work.
