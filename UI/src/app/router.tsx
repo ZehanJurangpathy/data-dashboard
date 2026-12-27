@@ -2,10 +2,32 @@ import { createBrowserRouter } from 'react-router-dom'
 import PlaceholderPage from '../components/PlaceholderPage'
 import AppLayout from '../layouts/AppLayout'
 import UsersPage from '../features/users/pages/UsersPage'
+import {
+  ChangePasswordPage,
+  ForgotPasswordPage,
+  LoginPage,
+  ProtectedRoute,
+  ResetPasswordPage,
+} from '../features/authentication'
 
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   {
-    element: <AppLayout />,
+    path: '/change-password',
+    element: (
+      <ProtectedRoute>
+        <ChangePasswordPage />
+      </ProtectedRoute>
+    ),
+  },
+  {
+    element: (
+      <ProtectedRoute>
+        <AppLayout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,

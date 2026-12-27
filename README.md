@@ -3,3 +3,9 @@
 ## Project summary
 
 Data Dashboard is a dashboard builder for business analysts working with Microsoft SQL Server. Analysts can build queries visually, while admins and analysts explicitly authorized by an admin can use the optional SQL editor. All database access is read-only. Role-based permissions support dashboard viewing, building, and sharing; dashboards can combine interactive tables, charts, and KPI cards, with filters, drill-down, and on-demand refresh when opened or manually requested. Hosting and deployment remain undecided.
+
+## Authentication setup
+
+The API uses local email/password authentication. In Development it creates a new, in-memory JWT signing key on each start; configure `BootstrapAdmin__Email` and `BootstrapAdmin__Password` (8–16 characters) through protected local configuration to create the initial Admin account. The Admin must change that password at first sign-in.
+
+Outside Development, provision `Authentication__SigningKey` as a base64-encoded random key of at least 32 bytes, `Authentication__PasswordResetUrl` as the absolute HTTPS UI reset URL, SMTP settings (`Smtp__Host`, `Smtp__Port`, `Smtp__EnableSsl`, `Smtp__Username`, `Smtp__Password`, and `Smtp__From`), and bootstrap Admin credentials when the database has no active Admin. Keep all secrets in a managed secret store or environment variables, never in the repository. See [the authentication feature specification](context/features/authentication-authorization.md) for all behavior and configuration details.

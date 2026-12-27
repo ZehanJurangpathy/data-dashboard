@@ -1,4 +1,10 @@
 import type { ApplicationUser, UserFormValues } from '../types/user'
+import { authenticatedFetch } from '../../authentication/api/authApi'
+
+export type CreatedUserResult = {
+  user: ApplicationUser
+  temporaryPassword: string
+}
 
 const usersUrl = '/api/users'
 
@@ -23,12 +29,12 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 export async function getUsers(): Promise<ApplicationUser[]> {
-  return parseResponse<ApplicationUser[]>(await fetch(usersUrl))
+  return parseResponse<ApplicationUser[]>(await authenticatedFetch(usersUrl))
 }
 
-export async function createUser(values: UserFormValues): Promise<ApplicationUser> {
-  return parseResponse<ApplicationUser>(
-    await fetch(usersUrl, {
+export async function createUser(values: UserFormValues): Promise<CreatedUserResult> {
+  return parseResponse<CreatedUserResult>(
+    await authenticatedFetch(usersUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(values),
@@ -41,7 +47,7 @@ export async function updateUser(
   values: UserFormValues,
 ): Promise<ApplicationUser> {
   return parseResponse<ApplicationUser>(
-    await fetch(`${usersUrl}/${id}`, {
+    await authenticatedFetch(`${usersUrl}/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(values),
@@ -51,6 +57,6 @@ export async function updateUser(
 
 export async function deleteUser(id: string): Promise<void> {
   await parseResponse<void>(
-    await fetch(`${usersUrl}/${id}`, { method: 'DELETE' }),
+    await authenticatedFetch(`${usersUrl}/${id}`, { method: 'DELETE' }),
   )
 }

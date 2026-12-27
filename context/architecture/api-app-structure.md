@@ -41,7 +41,6 @@ Api/
 - Commands and Queries reference MediatR.
 - The API registers and scans handlers from both the Commands and Queries assemblies.
 - Scalar provides API documentation.
+- Local email/password authentication uses ASP.NET Core Identity's password hasher, JWT bearer access tokens, and server-side authorization policies. Refresh and recovery credentials are stored as hashes; signing and email secrets come from protected runtime configuration.
 
-## Open decisions
-
-- Authentication and authorization framework selection remains open.
+Authentication and authorization requirements are documented in [the feature specification](../features/authentication-authorization.md).

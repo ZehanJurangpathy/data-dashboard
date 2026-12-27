@@ -1,5 +1,6 @@
 using Data.Dashboard.Commands;
 using Data.Dashboard.Queries;
+using Data.Dashboard.Api.Endpoints.Auth;
 using MediatR;
 
 namespace Data.Dashboard.Api.Endpoints.User;
@@ -8,7 +9,9 @@ public static class UserEndpoints
 {
     public static IEndpointRouteBuilder MapUserEndpoints(this IEndpointRouteBuilder app)
     {
-        var users = app.MapGroup("/api/users").WithTags("Users");
+        var users = app.MapGroup("/api/users")
+            .WithTags("Users")
+            .RequireAuthorization("AdminAccess");
 
         users.MapGet("/", async (ISender sender, CancellationToken cancellationToken) =>
             Results.Ok(await sender.Send(new GetUsersQuery(), cancellationToken)));
@@ -27,6 +30,7 @@ public static class UserEndpoints
             ISender sender,
             CancellationToken cancellationToken) =>
         {
+            var temporaryPassword = PasswordRules.GenerateTemporaryPassword();
             try
             {
                 var user = await sender.Send(
@@ -35,10 +39,13 @@ public static class UserEndpoints
                         request.Email,
                         request.Role,
                         request.SqlEditorAuthorized,
+                        temporaryPassword,
                         request.IsActive),
                     cancellationToken);
 
-                return Results.Created($"/api/users/{user.Id}", user);
+                return Results.Created(
+                    $"/api/users/{user.Id}",
+                    new CreatedUserResponse(user, temporaryPassword));
             }
             catch (ArgumentException exception)
             {
