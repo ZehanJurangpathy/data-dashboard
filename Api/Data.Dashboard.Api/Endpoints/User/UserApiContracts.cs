@@ -1,4 +1,5 @@
 using Data.Dashboard.Domain;
+using Data.Dashboard.Application;
 
 namespace Data.Dashboard.Api.Endpoints.User;
 
@@ -15,3 +16,7 @@ public sealed record UpdateUserRequest(
     UserRole Role,
     bool SqlEditorAuthorized,
     bool IsActive);
+
+public sealed record CreatedUserResponse(
+    ApplicationUserDto User,
+    string TemporaryPassword);

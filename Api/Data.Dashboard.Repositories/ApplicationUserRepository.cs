@@ -26,21 +26,15 @@ public sealed class ApplicationUserRepository(DataDashboardDbContext dbContext)
         return user is null ? null : ToDto(user);
     }
 
-    public async Task<ApplicationUserDto> CreateAsync(ApplicationUserDto user, CancellationToken cancellationToken)
+    public async Task<ApplicationUserDto> CreateAsync(
+        ApplicationUser user,
+        CancellationToken cancellationToken)
     {
-        var entity = new ApplicationUser
-        {
-            Id = user.Id == Guid.Empty ? Guid.NewGuid() : user.Id,
-            DisplayName = user.DisplayName.Trim(),
-            Email = user.Email.Trim(),
-            Role = user.Role,
-            SqlEditorAuthorized = user.Role == UserRole.Analyst && user.SqlEditorAuthorized,
-            IsActive = user.IsActive
-        };
-
-        dbContext.ApplicationUsers.Add(entity);
+        user.Email = user.Email.Trim().ToLowerInvariant();
+        user.DisplayName = user.DisplayName.Trim();
+        dbContext.ApplicationUsers.Add(user);
         await dbContext.SaveChangesAsync(cancellationToken);
-        return ToDto(entity);
+        return ToDto(user);
     }
 
     public async Task<ApplicationUserDto?> UpdateAsync(ApplicationUserDto user, CancellationToken cancellationToken)
@@ -54,7 +48,7 @@ public sealed class ApplicationUserRepository(DataDashboardDbContext dbContext)
         }
 
         entity.DisplayName = user.DisplayName.Trim();
-        entity.Email = user.Email.Trim();
+        entity.Email = user.Email.Trim().ToLowerInvariant();
         entity.Role = user.Role;
         entity.SqlEditorAuthorized = user.Role == UserRole.Analyst && user.SqlEditorAuthorized;
         entity.IsActive = user.IsActive;
@@ -77,6 +71,48 @@ public sealed class ApplicationUserRepository(DataDashboardDbContext dbContext)
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public Task<ApplicationUser?> FindByEmailAsync(
+        string email,
+        CancellationToken cancellationToken) =>
+        dbContext.ApplicationUsers.SingleOrDefaultAsync(
+            user => user.Email.ToLower() == email.Trim().ToLower(),
+            cancellationToken);
+
+    public Task<ApplicationUser?> FindByIdForAuthenticationAsync(
+        Guid id,
+        CancellationToken cancellationToken) =>
+        dbContext.ApplicationUsers.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
+
+    public Task<RefreshToken?> FindRefreshTokenAsync(
+        string tokenHash,
+        CancellationToken cancellationToken) =>
+        dbContext.RefreshTokens.SingleOrDefaultAsync(
+            token => token.TokenHash == tokenHash,
+            cancellationToken);
+
+    public async Task AddRefreshTokenAsync(
+        RefreshToken refreshToken,
+        CancellationToken cancellationToken) =>
+        await dbContext.RefreshTokens.AddAsync(refreshToken, cancellationToken);
+
+    public async Task RevokeRefreshTokensForUserAsync(
+        Guid userId,
+        DateTimeOffset revokedAtUtc,
+        CancellationToken cancellationToken)
+    {
+        var refreshTokens = await dbContext.RefreshTokens
+            .Where(token => token.UserId == userId && token.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var refreshToken in refreshTokens)
+        {
+            refreshToken.RevokedAtUtc = revokedAtUtc;
+        }
+    }
+
+    public Task SaveAuthenticationChangesAsync(CancellationToken cancellationToken) =>
+        dbContext.SaveChangesAsync(cancellationToken);
 
     private static ApplicationUserDto ToDto(ApplicationUser user) =>
         new(user.Id, user.DisplayName, user.Email, user.Role, user.SqlEditorAuthorized, user.IsActive);

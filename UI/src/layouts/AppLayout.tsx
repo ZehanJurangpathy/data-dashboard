@@ -1,15 +1,27 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useLogout, useSession } from '../features/authentication/hooks/useAuth'
 
 const navigation = [
   { label: 'Overview', to: '/' },
   { label: 'Dashboards', to: '/dashboards' },
   { label: 'Connections', to: '/connections' },
-  { label: 'Users', to: '/users' },
 ]
 
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const session = useSession()
+  const logout = useLogout()
+  const navigate = useNavigate()
+  const visibleNavigation = session.data?.role === 'Admin'
+    ? [...navigation, { label: 'Users', to: '/users' }]
+    : navigation
+
+  function handleLogout() {
+    logout.mutate(undefined, {
+      onSettled: () => navigate('/login', { replace: true }),
+    })
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -31,21 +43,34 @@ export default function AppLayout() {
           </NavLink>
 
           <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
-            {navigation.map((item) => (
+            {visibleNavigation.map((item) => (
               <NavItem key={item.to} {...item} />
             ))}
           </nav>
 
-          <button
-            aria-controls="mobile-navigation"
-            aria-expanded={menuOpen}
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="grid size-10 place-items-center rounded-lg text-slate-600 outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 md:hidden"
-            onClick={() => setMenuOpen((open) => !open)}
-            type="button"
-          >
-            {menuOpen ? <CloseIcon /> : <MenuIcon />}
-          </button>
+          <div className="flex items-center gap-3">
+            <span className="hidden max-w-48 truncate text-xs text-slate-500 sm:block">
+              {session.data?.email}
+            </span>
+            <button
+              className="hidden rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 md:block"
+              disabled={logout.isPending}
+              onClick={handleLogout}
+              type="button"
+            >
+              Sign out
+            </button>
+            <button
+              aria-controls="mobile-navigation"
+              aria-expanded={menuOpen}
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="grid size-10 place-items-center rounded-lg text-slate-600 outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 md:hidden"
+              onClick={() => setMenuOpen((open) => !open)}
+              type="button"
+            >
+              {menuOpen ? <CloseIcon /> : <MenuIcon />}
+            </button>
+          </div>
         </div>
 
         {menuOpen && (
@@ -55,13 +80,24 @@ export default function AppLayout() {
             id="mobile-navigation"
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-1">
-              {navigation.map((item) => (
+              {visibleNavigation.map((item) => (
                 <NavItem
                   key={item.to}
                   {...item}
                   onNavigate={() => setMenuOpen(false)}
                 />
               ))}
+              <button
+                className="rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                disabled={logout.isPending}
+                onClick={() => {
+                  setMenuOpen(false)
+                  handleLogout()
+                }}
+                type="button"
+              >
+                Sign out
+              </button>
             </div>
           </nav>
         )}

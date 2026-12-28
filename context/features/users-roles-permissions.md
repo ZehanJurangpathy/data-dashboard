@@ -10,6 +10,7 @@ Give admins, analysts, and viewers distinct access appropriate to their responsi
 - Admins manage connections and users and may use the SQL editor.
 - Analysts build and share dashboards. An analyst may use the SQL editor only when explicitly authorized by an admin.
 - Viewers can view dashboards only; they cannot build dashboards or use the SQL editor.
+- Authentication, first-login password changes, and password recovery follow [Authentication and Authorization](authentication-authorization.md).
 - Sharing scope and the detailed rules for dashboard access are not defined by the confirmed MVP.
 
 ## Acceptance criteria
@@ -27,7 +28,6 @@ Give admins, analysts, and viewers distinct access appropriate to their responsi
 
 ## Open questions
 
-- How will users sign in, and how will identity integrate with an organization's systems?
 - What does dashboard sharing mean, who can change or revoke it, and how is access assigned?
 - Can multiple analysts edit a shared dashboard, and what happens when changes overlap?
 - Which roles may export data or dashboard results?

@@ -1,22 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Data.Dashboard.Api.Tests;
 
-public class UserEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public class UserEndpointTests
 {
-    private readonly HttpClient _client;
-
-    public UserEndpointTests(WebApplicationFactory<Program> factory)
-    {
-        _client = factory.CreateClient();
-    }
-
     [Fact]
     public async Task CreateViewer_DoesNotAllowSqlEditorAuthorization()
     {
-        var response = await _client.PostAsJsonAsync("/api/users", new
+        using var factory = new DashboardApiFactory();
+        using var client = await factory.CreateAdminClientAsync();
+        var response = await client.PostAsJsonAsync("/api/users", new
         {
             displayName = "Viewer User",
             email = $"viewer-{Guid.NewGuid()}@example.com",
@@ -31,7 +25,9 @@ public class UserEndpointTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public async Task CreateAnalyst_AllowsSqlEditorAuthorization()
     {
-        var response = await _client.PostAsJsonAsync("/api/users", new
+        using var factory = new DashboardApiFactory();
+        using var client = await factory.CreateAdminClientAsync();
+        var response = await client.PostAsJsonAsync("/api/users", new
         {
             displayName = "Authorized Analyst",
             email = $"analyst-{Guid.NewGuid()}@example.com",
@@ -46,7 +42,9 @@ public class UserEndpointTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public async Task GetUsers_ReturnsOk()
     {
-        using var response = await _client.GetAsync("/api/users");
+        using var factory = new DashboardApiFactory();
+        using var client = await factory.CreateAdminClientAsync();
+        using var response = await client.GetAsync("/api/users");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }

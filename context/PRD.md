@@ -62,6 +62,7 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 - Connection strings are encrypted when stored in the application's own database. The encryption key is stored separately by the server.
 - Admins can manage application users and assign the Admin, Analyst, and Viewer roles.
 - Admins can explicitly authorize individual analysts to use the SQL editor.
+- Authentication and password recovery follow [Authentication and Authorization](features/authentication-authorization.md), including first-login password changes and role-based API enforcement.
 
 ### Query building
 
@@ -100,11 +101,12 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 - The encryption key must be stored separately by the server, not alongside the encrypted connection string in the application database.
 - SQL editor access must be restricted to admins and analysts explicitly authorized to use it.
 - Viewer access is limited to viewing dashboards.
+- Password hashes, reset tokens, and refresh tokens must be protected as specified in the authentication feature; signing keys and service credentials are provisioned outside source control.
 
 ## Acceptance criteria
 
 - An admin can enter connection details for a SQL Server connection, and the connection string is stored encrypted in the application's database with the encryption key stored separately by the server.
-- Admins can manage users; the application supports Admin, Analyst, and Viewer roles and an explicit authorization for analyst SQL-editor access.
+- Admins can manage users; the application supports Admin, Analyst, and Viewer roles and an explicit authorization for analyst SQL-editor access. User authentication and recovery follow the [authentication feature](features/authentication-authorization.md).
 - An analyst can build a query visually using tables and columns, joins, filters, sorting, grouping/aggregation, and a result-size limit.
 - An admin and an explicitly authorized analyst can access the separate SQL editor; an unauthorized analyst and a viewer cannot.
 - Queries from every role and query interface cannot write to SQL Server.
@@ -119,7 +121,6 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 The following details are not decided by the confirmed MVP requirements and must be resolved separately:
 
 - **Hosting and deployment:** Where and how will the application be hosted and deployed?
-- **Identity and authentication:** How will users sign in, and how will identity integrate with an organization's systems?
 - **Connection setup details:** Which SQL Server authentication methods, connection options, and network configurations must be supported?
 - **Read-only enforcement:** Which combination of database credentials, SQL validation, and other controls will enforce read-only access?
 - **Dashboard sharing:** What does sharing mean (for example, named users, groups, or broader access), and who can change or revoke it?
