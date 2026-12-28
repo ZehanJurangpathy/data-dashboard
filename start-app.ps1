@@ -22,6 +22,7 @@ $apiJob = Start-Job -Name "DataDashboard.Api" -ScriptBlock {
 $uiJob = Start-Job -Name "DataDashboard.UI" -ScriptBlock {
     param($directory)
     Set-Location $directory
+    $env:VITE_API_PROXY_TARGET = "http://localhost:5000"
     npm.cmd run dev -- --host 127.0.0.1 --port 5173
 } -ArgumentList $uiDirectory
 
