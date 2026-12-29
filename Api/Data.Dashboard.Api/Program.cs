@@ -2,6 +2,8 @@ using Data.Dashboard.Commands;
 using Data.Dashboard.Queries;
 using Data.Dashboard.Repositories;
 using Data.Dashboard.Api.Endpoints.Auth;
+using Data.Dashboard.Api.Endpoints.Audit;
+using Data.Dashboard.Api.Endpoints.Connections;
 using Data.Dashboard.Api.Endpoints.User;
 using Data.Dashboard.Domain;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -28,6 +30,28 @@ if (string.IsNullOrWhiteSpace(signingKey)
 {
     throw new InvalidOperationException(
         "Authentication:SigningKey must be a base64-encoded key of at least 32 bytes.");
+}
+
+var connectionEncryptionKey = builder.Configuration["Connections:EncryptionKey"];
+if (string.IsNullOrWhiteSpace(connectionEncryptionKey))
+{
+    throw new InvalidOperationException(
+        "Connections:EncryptionKey must be configured as a base64-encoded key of exactly 32 bytes.");
+}
+
+try
+{
+    if (Convert.FromBase64String(connectionEncryptionKey).Length != 32)
+    {
+        throw new InvalidOperationException(
+            "Connections:EncryptionKey must be a base64-encoded key of exactly 32 bytes.");
+    }
+}
+catch (FormatException exception)
+{
+    throw new InvalidOperationException(
+        "Connections:EncryptionKey must be a base64-encoded key of exactly 32 bytes.",
+        exception);
 }
 
 var issuer = builder.Configuration["Authentication:Issuer"] ?? "DataDashboard";
@@ -96,6 +120,12 @@ builder.Services.AddAuthorization(options =>
             .RequireClaim("must_change_password", "false")
             .RequireRole(nameof(UserRole.Admin)));
     options.AddPolicy(
+        "ConnectionUseAccess",
+        policy => policy
+            .RequireAuthenticatedUser()
+            .RequireClaim("must_change_password", "false")
+            .RequireRole(nameof(UserRole.Admin), nameof(UserRole.Analyst)));
+    options.AddPolicy(
         "SqlEditorAccess",
         policy => policy.RequireAssertion(context =>
             context.User.HasClaim("must_change_password", "false")
@@ -135,6 +165,7 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<DataDashboardDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
     await dbContext.EnsureAuthenticationSchemaAsync();
+    await dbContext.EnsureConnectionAuditSchemaAsync();
 
     var users = scope.ServiceProvider.GetRequiredService<Data.Dashboard.Application.IApplicationUserRepository>();
     var bootstrapEmail = app.Configuration["BootstrapAdmin:Email"];
@@ -195,6 +226,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapAuthEndpoints();
 app.MapUserEndpoints();
+app.MapSqlServerConnectionEndpoints();
+app.MapAuditEventEndpoints();
 
 app.Run();
 

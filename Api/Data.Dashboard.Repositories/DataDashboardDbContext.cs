@@ -8,6 +8,8 @@ public sealed class DataDashboardDbContext(DbContextOptions<DataDashboardDbConte
 {
     public DbSet<ApplicationUser> ApplicationUsers => Set<ApplicationUser>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<SqlServerConnection> SqlServerConnections => Set<SqlServerConnection>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +34,32 @@ public sealed class DataDashboardDbContext(DbContextOptions<DataDashboardDbConte
                 .WithMany()
                 .HasForeignKey(token => token.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SqlServerConnection>(entity =>
+        {
+            entity.HasKey(connection => connection.Id);
+            entity.Property(connection => connection.Name).HasMaxLength(200).IsRequired();
+            entity.Property(connection => connection.Server).HasMaxLength(512).IsRequired();
+            entity.Property(connection => connection.Database).HasMaxLength(128).IsRequired();
+            entity.Property(connection => connection.UserName).HasMaxLength(256);
+            entity.Property(connection => connection.EncryptedConnectionString).IsRequired();
+            entity.HasIndex(connection => connection.Name).IsUnique();
+        });
+
+        modelBuilder.Entity<AuditEvent>(entity =>
+        {
+            entity.HasKey(auditEvent => auditEvent.Id);
+            entity.Property(auditEvent => auditEvent.Actor).HasMaxLength(320);
+            entity.Property(auditEvent => auditEvent.Action).HasMaxLength(100).IsRequired();
+            entity.Property(auditEvent => auditEvent.TargetType).HasMaxLength(100);
+            entity.Property(auditEvent => auditEvent.TargetId).HasMaxLength(200);
+            entity.Property(auditEvent => auditEvent.Outcome).HasMaxLength(32).IsRequired();
+            entity.Property(auditEvent => auditEvent.MetadataJson).HasMaxLength(2000);
+            entity.Property(auditEvent => auditEvent.SourceIpAddress).HasMaxLength(64);
+            entity.Property(auditEvent => auditEvent.CorrelationId).HasMaxLength(128);
+            entity.HasIndex(auditEvent => auditEvent.OccurredAtUtc);
+            entity.HasIndex(auditEvent => new { auditEvent.Action, auditEvent.OccurredAtUtc });
         });
     }
 }

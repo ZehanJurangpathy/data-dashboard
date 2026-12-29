@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using Data.Dashboard.Api;
 using Data.Dashboard.Application;
 using Data.Dashboard.Domain;
 using Microsoft.AspNetCore.Identity;
@@ -51,6 +52,7 @@ public static class AuthEndpoints
     private static async Task<IResult> LoginAsync(
         LoginRequest request,
         IApplicationUserRepository users,
+        IAuditEventRepository auditEvents,
         IPasswordHasher<ApplicationUser> passwordHasher,
         JwtTokenService tokenService,
         TimeProvider timeProvider,
@@ -60,6 +62,8 @@ public static class AuthEndpoints
         var now = timeProvider.GetUtcNow();
         if (string.IsNullOrWhiteSpace(request.Email) || request.Password is null)
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.login", "Failed", "User", null, null, cancellationToken);
             return Results.Unauthorized();
         }
 
@@ -67,6 +71,15 @@ public static class AuthEndpoints
         if (user is null || !user.IsActive || string.IsNullOrEmpty(user.PasswordHash))
         {
             passwordHasher.VerifyHashedPassword(DummyUser, DummyPasswordHash, request.Password);
+            await AuditEventRecorder.RecordAsync(
+                auditEvents,
+                context,
+                "auth.login",
+                "Failed",
+                "User",
+                user?.Id.ToString(),
+                null,
+                cancellationToken);
             return Results.Unauthorized();
         }
 
@@ -75,6 +88,9 @@ public static class AuthEndpoints
             if (lockoutEnd > now)
             {
                 passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
+                await AuditEventRecorder.RecordAsync(
+                    auditEvents, context, "auth.login", "Failed", "User", user.Id.ToString(), null,
+                    cancellationToken);
                 return Results.Unauthorized();
             }
 
@@ -96,6 +112,9 @@ public static class AuthEndpoints
             }
 
             await users.SaveAuthenticationChangesAsync(cancellationToken);
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.login", "Failed", "User", user.Id.ToString(), null,
+                cancellationToken);
             return Results.Unauthorized();
         }
 
@@ -107,7 +126,11 @@ public static class AuthEndpoints
         }
 
         await users.SaveAuthenticationChangesAsync(cancellationToken);
-        return await IssueSessionAsync(user, users, tokenService, timeProvider, context, cancellationToken);
+        var response = await IssueSessionAsync(user, users, tokenService, timeProvider, context, cancellationToken);
+        await AuditEventRecorder.RecordAsync(
+            auditEvents, context, "auth.login", "Succeeded", "User", user.Id.ToString(), null,
+            cancellationToken);
+        return response;
     }
 
     private static async Task<IResult> RefreshAsync(
@@ -162,28 +185,47 @@ public static class AuthEndpoints
 
     private static async Task<IResult> LogoutAsync(
         IApplicationUserRepository users,
+        IAuditEventRepository auditEvents,
         TimeProvider timeProvider,
         HttpContext context,
         CancellationToken cancellationToken)
     {
+        Guid? actorUserId = null;
+        string? actorEmail = null;
         if (context.Request.Cookies.TryGetValue(RefreshCookieName, out var rawToken)
             && !string.IsNullOrWhiteSpace(rawToken))
         {
             var storedToken = await users.FindRefreshTokenAsync(HashToken(rawToken), cancellationToken);
             if (storedToken is not null && storedToken.RevokedAtUtc is null)
             {
+                actorUserId = storedToken.UserId;
+                actorEmail = (await users.FindByIdForAuthenticationAsync(
+                    storedToken.UserId,
+                    cancellationToken))?.Email;
                 storedToken.RevokedAtUtc = timeProvider.GetUtcNow();
                 await users.SaveAuthenticationChangesAsync(cancellationToken);
             }
         }
 
         context.Response.Cookies.Delete(RefreshCookieName, RefreshCookieOptions());
+        await AuditEventRecorder.RecordAsync(
+            auditEvents,
+            context,
+            "auth.logout",
+            "Succeeded",
+            "User",
+            actorUserId?.ToString(),
+            null,
+            cancellationToken,
+            actorUserId,
+            actorEmail);
         return Results.NoContent();
     }
 
     private static async Task<IResult> ChangePasswordAsync(
         ChangePasswordRequest request,
         IApplicationUserRepository users,
+        IAuditEventRepository auditEvents,
         IPasswordHasher<ApplicationUser> passwordHasher,
         JwtTokenService tokenService,
         TimeProvider timeProvider,
@@ -192,6 +234,9 @@ public static class AuthEndpoints
     {
         if (!PasswordRules.IsValid(request.NewPassword))
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.password-change", "Failed", "User", null, null,
+                cancellationToken);
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["newPassword"] = ["Password must contain between 8 and 16 characters."]
@@ -200,12 +245,18 @@ public static class AuthEndpoints
 
         if (!Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.password-change", "Failed", "User", null, null,
+                cancellationToken);
             return Results.Unauthorized();
         }
 
         var user = await users.FindByIdForAuthenticationAsync(userId, cancellationToken);
         if (user is null || !user.IsActive)
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.password-change", "Failed", "User", userId.ToString(), null,
+                cancellationToken);
             return Results.Unauthorized();
         }
 
@@ -216,6 +267,9 @@ public static class AuthEndpoints
                     user.PasswordHash,
                     request.CurrentPassword) == PasswordVerificationResult.Failed))
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.password-change", "Failed", "User", userId.ToString(), null,
+                cancellationToken);
             return Results.Unauthorized();
         }
 
@@ -244,24 +298,33 @@ public static class AuthEndpoints
             rawRefreshToken,
             RefreshCookieOptions(now.Add(RefreshTokenLifetime)));
 
+        await AuditEventRecorder.RecordAsync(
+            auditEvents, context, "auth.password-change", "Succeeded", "User", user.Id.ToString(), null,
+            cancellationToken);
         return Results.Ok(CreateAuthenticationResponse(user, tokenService, now));
     }
 
     private static async Task<IResult> ForgotPasswordAsync(
         ForgotPasswordRequest request,
         IApplicationUserRepository users,
+        IAuditEventRepository auditEvents,
         IPasswordResetEmailSender emailSender,
         IConfiguration configuration,
         TimeProvider timeProvider,
         ILoggerFactory loggerFactory,
+        HttpContext context,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Email))
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.password-reset.requested", "Accepted", "User", null, null,
+                cancellationToken);
             return Results.Accepted();
         }
 
         var user = await users.FindByEmailAsync(request.Email, cancellationToken);
+        var deliveryFailed = false;
         if (user is not null && user.IsActive)
         {
             var now = timeProvider.GetUtcNow();
@@ -286,19 +349,31 @@ public static class AuthEndpoints
             }
             catch (EmailDeliveryException exception)
             {
+                deliveryFailed = true;
                 loggerFactory.CreateLogger("PasswordRecovery")
                     .LogError(exception, "Password reset email delivery failed.");
             }
         }
 
+        await AuditEventRecorder.RecordAsync(
+            auditEvents,
+            context,
+            "auth.password-reset.requested",
+            deliveryFailed ? "Failed" : "Accepted",
+            "User",
+            user?.Id.ToString(),
+            null,
+            cancellationToken);
         return Results.Accepted();
     }
 
     private static async Task<IResult> ResetPasswordAsync(
         ResetPasswordRequest request,
         IApplicationUserRepository users,
+        IAuditEventRepository auditEvents,
         IPasswordHasher<ApplicationUser> passwordHasher,
         TimeProvider timeProvider,
+        HttpContext context,
         CancellationToken cancellationToken)
     {
         var invalidLink = Results.BadRequest(new
@@ -311,6 +386,9 @@ public static class AuthEndpoints
             || !PasswordRules.IsValid(request.NewPassword)
             || !string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents, context, "auth.password-reset.completed", "Failed", "User", null, null,
+                cancellationToken);
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 ["newPassword"] = ["Passwords must match and contain between 8 and 16 characters."]
@@ -326,6 +404,15 @@ public static class AuthEndpoints
             || expiresAtUtc <= now
             || !FixedTokenHashEquals(user.PasswordResetTokenHash, request.Token))
         {
+            await AuditEventRecorder.RecordAsync(
+                auditEvents,
+                context,
+                "auth.password-reset.completed",
+                "Failed",
+                "User",
+                user?.Id.ToString(),
+                null,
+                cancellationToken);
             return invalidLink;
         }
 
@@ -337,6 +424,15 @@ public static class AuthEndpoints
         user.PasswordResetExpiresAtUtc = null;
         await users.RevokeRefreshTokensForUserAsync(user.Id, now, cancellationToken);
         await users.SaveAuthenticationChangesAsync(cancellationToken);
+        await AuditEventRecorder.RecordAsync(
+            auditEvents,
+            context,
+            "auth.password-reset.completed",
+            "Succeeded",
+            "User",
+            user.Id.ToString(),
+            null,
+            cancellationToken);
         return Results.NoContent();
     }
 

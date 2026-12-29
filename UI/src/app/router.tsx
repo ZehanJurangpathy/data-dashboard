@@ -1,6 +1,8 @@
 import { createBrowserRouter } from 'react-router-dom'
 import PlaceholderPage from '../components/PlaceholderPage'
 import AppLayout from '../layouts/AppLayout'
+import { ConnectionsPage } from '../features/connections'
+import { AuditPage } from '../features/audit'
 import UsersPage from '../features/users/pages/UsersPage'
 import {
   ChangePasswordPage,
@@ -49,12 +51,11 @@ export const router = createBrowserRouter([
       },
       {
         path: 'connections',
-        element: (
-          <PlaceholderPage
-            title="Connections"
-            description="Connection management will be introduced in a later feature."
-          />
-        ),
+        element: <ProtectedRoute allowedRoles={['Admin']}><ConnectionsPage /></ProtectedRoute>,
+      },
+      {
+        path: 'audit',
+        element: <ProtectedRoute allowedRoles={['Admin']}><AuditPage /></ProtectedRoute>,
       },
       {
         path: 'users',
