@@ -10,9 +10,24 @@ public static class RepositoryRegistration
 {
     public static IServiceCollection AddDashboardRepositories(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool isDevelopment)
     {
         var connectionString = configuration.GetConnectionString("ApplicationDatabase");
+        var trustServerCertificate = false;
+        if (isDevelopment)
+        {
+            var configuredTrust = configuration["Connections:TrustServerCertificate"];
+            if (configuredTrust is null)
+            {
+                trustServerCertificate = true;
+            }
+            else if (!bool.TryParse(configuredTrust, out trustServerCertificate))
+            {
+                throw new InvalidOperationException(
+                    "Connections:TrustServerCertificate must be true or false.");
+            }
+        }
 
         services.AddDbContext<DataDashboardDbContext>(options =>
         {
@@ -54,6 +69,7 @@ public static class RepositoryRegistration
 
         services.AddSingleton<IConnectionSecretProtector>(
             new AesGcmConnectionSecretProtector(key));
+        services.AddSingleton(new SqlServerConnectionTlsOptions(trustServerCertificate));
         CryptographicOperations.ZeroMemory(key);
         services.AddScoped<ISqlServerConnectionRepository, SqlServerConnectionRepository>();
         services.AddScoped<ISqlServerConnectionTester, SqlServerConnectionTester>();
