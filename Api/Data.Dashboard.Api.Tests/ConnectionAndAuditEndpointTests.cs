@@ -9,6 +9,7 @@ using Data.Dashboard.Domain;
 using Data.Dashboard.Repositories;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Data.Dashboard.Api.Tests;
@@ -138,6 +139,45 @@ public class ConnectionAndAuditEndpointTests
             .ToListAsync();
         Assert.Single(audit);
         Assert.DoesNotContain(password, audit[0].MetadataJson ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ConnectionTestTrustsServerCertificateByDefaultInDevelopment()
+    {
+        using var factory = new DashboardApiFactory();
+
+        var options = factory.Services.GetRequiredService<SqlServerConnectionTlsOptions>();
+
+        Assert.True(options.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void ConnectionTestCanRequireTrustedCertificateInDevelopment()
+    {
+        using var factory = new DashboardApiFactory(trustServerCertificate: false);
+
+        var options = factory.Services.GetRequiredService<SqlServerConnectionTlsOptions>();
+
+        Assert.False(options.TrustServerCertificate);
+    }
+
+    [Fact]
+    public void ConnectionTestAlwaysRequiresTrustedCertificateOutsideDevelopment()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Connections:EncryptionKey"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                ["Connections:TrustServerCertificate"] = "true"
+            })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddDashboardRepositories(configuration, isDevelopment: false);
+        using var provider = services.BuildServiceProvider();
+
+        var options = provider.GetRequiredService<SqlServerConnectionTlsOptions>();
+
+        Assert.False(options.TrustServerCertificate);
     }
 
     [Fact]

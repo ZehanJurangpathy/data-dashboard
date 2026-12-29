@@ -80,7 +80,9 @@ builder.Services.AddMediatR(options =>
     options.RegisterServicesFromAssemblies(
         typeof(CommandsAssemblyMarker).Assembly,
         typeof(QueriesAssemblyMarker).Assembly));
-builder.Services.AddDashboardRepositories(builder.Configuration);
+builder.Services.AddDashboardRepositories(
+    builder.Configuration,
+    builder.Environment.IsDevelopment());
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddSingleton<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();

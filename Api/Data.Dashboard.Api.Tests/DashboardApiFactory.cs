@@ -20,6 +20,12 @@ namespace Data.Dashboard.Api.Tests;
 public sealed class DashboardApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"DashboardTests-{Guid.NewGuid():N}";
+    private readonly bool? _trustServerCertificate;
+
+    public DashboardApiFactory(bool? trustServerCertificate = null)
+    {
+        _trustServerCertificate = trustServerCertificate;
+    }
 
     public TestPasswordResetEmailSender EmailSender { get; } = new();
     public TestSqlServerConnectionTester ConnectionTester { get; } = new();
@@ -95,6 +101,13 @@ public sealed class DashboardApiFactory : WebApplicationFactory<Program>
         builder.UseSetting(
             "Connections:EncryptionKey",
             "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        if (_trustServerCertificate.HasValue)
+        {
+            builder.UseSetting(
+                "Connections:TrustServerCertificate",
+                _trustServerCertificate.Value.ToString());
+        }
+
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>

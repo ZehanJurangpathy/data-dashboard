@@ -111,14 +111,16 @@ public sealed class SqlServerConnectionRepository(
         return true;
     }
 
-    internal static string BuildConnectionString(SqlServerConnectionSettings settings)
+    internal static string BuildConnectionString(
+        SqlServerConnectionSettings settings,
+        bool trustServerCertificate = false)
     {
         var builder = new SqlConnectionStringBuilder
         {
             DataSource = settings.Server.Trim(),
             InitialCatalog = settings.Database.Trim(),
             Encrypt = true,
-            TrustServerCertificate = false,
+            TrustServerCertificate = trustServerCertificate,
             PersistSecurityInfo = false,
             ApplicationIntent = ApplicationIntent.ReadOnly,
             ConnectTimeout = 15
