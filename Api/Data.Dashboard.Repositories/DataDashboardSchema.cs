@@ -4,6 +4,62 @@ namespace Data.Dashboard.Repositories;
 
 public static class DataDashboardSchema
 {
+    public static async Task EnsureConnectionAuditSchemaAsync(
+        this DataDashboardDbContext dbContext,
+        CancellationToken cancellationToken = default)
+    {
+        if (!dbContext.Database.IsSqlServer())
+        {
+            return;
+        }
+
+        const string schemaUpgrade = """
+            IF OBJECT_ID(N'dbo.SqlServerConnections', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [dbo].[SqlServerConnections] (
+                    [Id] uniqueidentifier NOT NULL CONSTRAINT [PK_SqlServerConnections] PRIMARY KEY,
+                    [Name] nvarchar(200) NOT NULL,
+                    [Server] nvarchar(512) NOT NULL,
+                    [Database] nvarchar(128) NOT NULL,
+                    [AuthenticationType] int NOT NULL,
+                    [UserName] nvarchar(256) NULL,
+                    [EncryptedConnectionString] nvarchar(max) NOT NULL,
+                    [IsActive] bit NOT NULL,
+                    [CreatedAtUtc] datetimeoffset NOT NULL,
+                    [UpdatedAtUtc] datetimeoffset NOT NULL
+                );
+            END;
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_SqlServerConnections_Name')
+                CREATE UNIQUE INDEX [IX_SqlServerConnections_Name]
+                    ON [dbo].[SqlServerConnections] ([Name]);
+
+            IF OBJECT_ID(N'dbo.AuditEvents', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [dbo].[AuditEvents] (
+                    [Id] uniqueidentifier NOT NULL CONSTRAINT [PK_AuditEvents] PRIMARY KEY,
+                    [ActorId] uniqueidentifier NULL,
+                    [Actor] nvarchar(320) NULL,
+                    [Action] nvarchar(100) NOT NULL,
+                    [TargetType] nvarchar(100) NULL,
+                    [TargetId] nvarchar(200) NULL,
+                    [OccurredAtUtc] datetimeoffset NOT NULL,
+                    [Outcome] nvarchar(32) NOT NULL,
+                    [MetadataJson] nvarchar(2000) NULL,
+                    [SourceIpAddress] nvarchar(64) NULL,
+                    [CorrelationId] nvarchar(128) NULL
+                );
+            END;
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_AuditEvents_OccurredAtUtc')
+                CREATE INDEX [IX_AuditEvents_OccurredAtUtc]
+                    ON [dbo].[AuditEvents] ([OccurredAtUtc]);
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_AuditEvents_Action_OccurredAtUtc')
+                CREATE INDEX [IX_AuditEvents_Action_OccurredAtUtc]
+                    ON [dbo].[AuditEvents] ([Action], [OccurredAtUtc]);
+            """;
+
+        await dbContext.Database.ExecuteSqlRawAsync(schemaUpgrade, cancellationToken);
+    }
+
     public static async Task EnsureAuthenticationSchemaAsync(
         this DataDashboardDbContext dbContext,
         CancellationToken cancellationToken = default)

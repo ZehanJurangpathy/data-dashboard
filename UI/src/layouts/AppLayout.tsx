@@ -5,7 +5,6 @@ import { useLogout, useSession } from '../features/authentication/hooks/useAuth'
 const navigation = [
   { label: 'Overview', to: '/' },
   { label: 'Dashboards', to: '/dashboards' },
-  { label: 'Connections', to: '/connections' },
 ]
 
 export default function AppLayout() {
@@ -14,7 +13,12 @@ export default function AppLayout() {
   const logout = useLogout()
   const navigate = useNavigate()
   const visibleNavigation = session.data?.role === 'Admin'
-    ? [...navigation, { label: 'Users', to: '/users' }]
+    ? [
+      ...navigation,
+      { label: 'Connections', to: '/connections' },
+      { label: 'Audit log', to: '/audit' },
+      { label: 'Users', to: '/users' },
+    ]
     : navigation
 
   function handleLogout() {

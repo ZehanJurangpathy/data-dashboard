@@ -94,6 +94,13 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 - Analysts build and share dashboards. SQL editor access is conditional on explicit authorization.
 - Viewers can view dashboards only and cannot build dashboards or use the SQL editor.
 
+### Audit trail
+
+- The application records meaningful security, administrative, and data-access actions so administrators can determine who performed an action, what they did, what target it affected, when it occurred, and whether it succeeded.
+- The audit trail covers authentication, user administration, and connection management initially, and is extended to query and dashboard workflows as those features are implemented.
+- Audit events must not contain passwords, tokens, raw connection strings, or other secrets. Audit history is available only to Admins.
+- Audit retention and cleanup requirements remain undecided.
+
 ## Security and data handling requirements
 
 - All connections and queries to SQL Server must be read-only for all users, including admins.
@@ -115,6 +122,7 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 - A user can export data or dashboard results.
 - Opening a dashboard and manually requesting refresh update its data; no scheduled refresh or scheduled email delivery is required for the MVP.
 - A viewer can view dashboards but cannot build or edit them.
+- An Admin can review audit events for meaningful authentication, user-administration, and connection-management actions, including actor, action, target, timestamp, and outcome; secrets are not present in the audit history.
 
 ## Open questions
 

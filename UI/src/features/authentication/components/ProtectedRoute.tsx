@@ -2,7 +2,11 @@ import type { PropsWithChildren } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useSession } from '../hooks/useAuth'
 
-export default function ProtectedRoute({ children }: PropsWithChildren) {
+type ProtectedRouteProps = PropsWithChildren<{
+  allowedRoles?: Array<'Viewer' | 'Analyst' | 'Admin'>
+}>
+
+export default function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) {
   const session = useSession()
   const location = useLocation()
 
@@ -29,6 +33,10 @@ export default function ProtectedRoute({ children }: PropsWithChildren) {
 
   if (!session.data) {
     return <Navigate replace state={{ from: location.pathname }} to="/login" />
+  }
+
+  if (allowedRoles && !allowedRoles.includes(session.data.role)) {
+    return <Navigate replace to="/" />
   }
 
   if (session.data.mustChangePassword && location.pathname !== '/change-password') {

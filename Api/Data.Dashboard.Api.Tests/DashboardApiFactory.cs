@@ -22,6 +22,7 @@ public sealed class DashboardApiFactory : WebApplicationFactory<Program>
     private readonly string _databaseName = $"DashboardTests-{Guid.NewGuid():N}";
 
     public TestPasswordResetEmailSender EmailSender { get; } = new();
+    public TestSqlServerConnectionTester ConnectionTester { get; } = new();
 
     public async Task<HttpClient> CreateAdminClientAsync()
     {
@@ -91,11 +92,15 @@ public sealed class DashboardApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting(
+            "Connections:EncryptionKey",
+            "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
         builder.ConfigureAppConfiguration((_, configuration) =>
         {
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:ApplicationDatabase"] = string.Empty,
+                ["Connections:EncryptionKey"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
                 ["BootstrapAdmin:Email"] = "admin@example.test",
                 ["BootstrapAdmin:DisplayName"] = "Test Administrator",
                 ["BootstrapAdmin:Password"] = "TempAdmin9!"
@@ -112,7 +117,24 @@ public sealed class DashboardApiFactory : WebApplicationFactory<Program>
             services.AddSingleton(EmailSender);
             services.AddSingleton<IPasswordResetEmailSender>(
                 provider => provider.GetRequiredService<TestPasswordResetEmailSender>());
+            services.RemoveAll<ISqlServerConnectionTester>();
+            services.AddSingleton(ConnectionTester);
+            services.AddSingleton<ISqlServerConnectionTester>(
+                provider => provider.GetRequiredService<TestSqlServerConnectionTester>());
         });
+    }
+}
+
+public sealed class TestSqlServerConnectionTester : ISqlServerConnectionTester
+{
+    public SqlServerConnectionSettings? LastTestedSettings { get; private set; }
+
+    public Task TestAsync(
+        SqlServerConnectionSettings settings,
+        CancellationToken cancellationToken)
+    {
+        LastTestedSettings = settings;
+        return Task.CompletedTask;
     }
 }
 
