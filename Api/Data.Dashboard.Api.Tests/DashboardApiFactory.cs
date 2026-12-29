@@ -22,7 +22,12 @@ public sealed class DashboardApiFactory : WebApplicationFactory<Program>
     private readonly string _databaseName = $"DashboardTests-{Guid.NewGuid():N}";
     private readonly bool? _trustServerCertificate;
 
-    public DashboardApiFactory(bool? trustServerCertificate = null)
+    public DashboardApiFactory()
+        : this(null)
+    {
+    }
+
+    internal DashboardApiFactory(bool? trustServerCertificate)
     {
         _trustServerCertificate = trustServerCertificate;
     }
