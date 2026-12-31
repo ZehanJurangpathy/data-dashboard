@@ -89,6 +89,9 @@ export default function QueryBuilderPage() {
     if (!connectionId || !baseTable) {
       throw new Error('Select a connection and base table.')
     }
+    if (columns.length === 0) {
+      throw new Error('Add at least one output column.')
+    }
     return {
       connectionId,
       baseTable,
@@ -230,6 +233,8 @@ export default function QueryBuilderPage() {
 
   const result = preview.data
   const operationError = preview.error?.message
+  const previewDisabled =
+    preview.isPending || !connectionId || !baseTable || columns.length === 0
 
   return (
     <div className="space-y-6">
@@ -474,16 +479,22 @@ export default function QueryBuilderPage() {
             Query name
             <input className={fieldClass} value={queryName} onChange={(event) => setQueryName(event.target.value)} />
           </label>
-          <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50" disabled={preview.isPending} onClick={handlePreview} type="button">
+          <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50" disabled={previewDisabled} onClick={handlePreview} type="button">
             {preview.isPending ? 'Running...' : 'Preview'}
           </button>
-          <button className={buttonClass} disabled={!queryName.trim() || saveQuery.isPending || updateQuery.isPending} onClick={handleSave} type="button">
+          <button className={buttonClass} disabled={!queryName.trim() || columns.length === 0 || saveQuery.isPending || updateQuery.isPending} onClick={handleSave} type="button">
             {selectedQueryId ? 'Update query' : 'Save query'}
           </button>
           {selectedQueryId && (
             <button className={`${buttonClass} text-red-700`} disabled={deleteQuery.isPending} onClick={handleDelete} type="button">Delete</button>
           )}
         </section>
+      )}
+
+      {connectionId && baseTable && columns.length === 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          Add at least one output column in the Columns section before previewing or saving.
+        </div>
       )}
 
       {operationError && (
