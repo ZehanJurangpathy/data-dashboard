@@ -9,8 +9,7 @@ public sealed record VisualQuerySchemaTableDto(
 public sealed record VisualQueryColumnMetadataDto(
     string Name,
     string DataType,
-    bool IsNullable,
-    bool IsPrimaryKey);
+    bool IsNullable);
 
 public enum VisualQueryJoinType
 {

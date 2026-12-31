@@ -61,7 +61,6 @@ export type ColumnMetadata = {
   name: string
   dataType: string
   isNullable: boolean
-  isPrimaryKey: boolean
 }
 
 export type SchemaTable = {

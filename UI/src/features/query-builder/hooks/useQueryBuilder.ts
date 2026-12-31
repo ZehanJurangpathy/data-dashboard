@@ -24,6 +24,7 @@ export function useQuerySchema(connectionId?: string) {
     queryKey: ['query-builder', 'schema', connectionId],
     queryFn: () => getQuerySchema(connectionId!),
     enabled: Boolean(connectionId),
+    staleTime: 5 * 60 * 1000,
   })
 }
 

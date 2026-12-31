@@ -1,17 +1,20 @@
 using System.Collections;
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using Dapper;
 using Data.Dashboard.Application;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Data.Dashboard.Repositories;
 
 public sealed class VisualQueryRepository(
     DataDashboardDbContext dbContext,
     IConnectionSecretProtector secretProtector,
-    SqlServerConnectionTlsOptions tlsOptions) : IVisualQueryRepository
+    SqlServerConnectionTlsOptions tlsOptions,
+    ILogger<VisualQueryRepository> logger) : IVisualQueryRepository
 {
     private const int PreviewLimit = 1000;
     private const int PreviewTimeoutSeconds = 30;
@@ -20,7 +23,13 @@ public sealed class VisualQueryRepository(
         Guid connectionId,
         CancellationToken cancellationToken)
     {
+        var connectionTimer = Stopwatch.StartNew();
         await using var connection = await OpenConnectionAsync(connectionId, cancellationToken);
+        connectionTimer.Stop();
+        logger.LogInformation(
+            "Opened SQL Server connection for schema lookup {ConnectionId} in {DurationMs} ms.",
+            connectionId,
+            connectionTimer.ElapsedMilliseconds);
         const string sql = """
             SELECT
                 s.name AS [SchemaName],
@@ -28,29 +37,27 @@ public sealed class VisualQueryRepository(
                 CASE o.type WHEN 'V' THEN 'View' ELSE 'Table' END AS [TableType],
                 c.name AS [ColumnName],
                 t.name AS [DataType],
-                c.is_nullable AS [IsNullable],
-                CASE WHEN pk.column_id IS NULL THEN CAST(0 AS bit)
-                     ELSE CAST(1 AS bit) END AS [IsPrimaryKey]
+                c.is_nullable AS [IsNullable]
             FROM sys.objects o
             INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
             INNER JOIN sys.columns c ON c.object_id = o.object_id
             INNER JOIN sys.types t ON t.user_type_id = c.user_type_id
-            LEFT JOIN (
-                SELECT ic.object_id, ic.column_id
-                FROM sys.index_columns ic
-                INNER JOIN sys.indexes i ON i.object_id = ic.object_id AND i.index_id = ic.index_id
-                WHERE i.is_primary_key = 1
-            ) pk ON pk.object_id = c.object_id AND pk.column_id = c.column_id
             WHERE o.type IN ('U', 'V')
               AND s.name NOT IN ('sys', 'INFORMATION_SCHEMA')
             ORDER BY s.name, o.name, c.column_id;
             """;
 
+        var queryTimer = Stopwatch.StartNew();
         var rows = await connection.QueryAsync<SchemaRow>(
             new CommandDefinition(
                 sql,
                 commandTimeout: PreviewTimeoutSeconds,
                 cancellationToken: cancellationToken));
+        queryTimer.Stop();
+        logger.LogInformation(
+            "Loaded SQL Server schema metadata for connection {ConnectionId} in {DurationMs} ms.",
+            connectionId,
+            queryTimer.ElapsedMilliseconds);
         return rows.GroupBy(row => new TableKey(row.SchemaName, row.TableName))
             .Select(group =>
             {
@@ -63,8 +70,7 @@ public sealed class VisualQueryRepository(
                         .Select(row => new VisualQueryColumnMetadataDto(
                             row.ColumnName,
                             row.DataType,
-                            row.IsNullable,
-                            row.IsPrimaryKey))
+                            row.IsNullable))
                         .ToList());
             })
             .ToList();
@@ -210,8 +216,7 @@ public sealed class VisualQueryRepository(
         string TableType,
         string ColumnName,
         string DataType,
-        bool IsNullable,
-        bool IsPrimaryKey);
+        bool IsNullable);
 
     private sealed record TableKey(string Schema, string Name);
 }
