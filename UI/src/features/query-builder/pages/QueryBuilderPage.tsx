@@ -299,6 +299,9 @@ export default function QueryBuilderPage() {
         <div className="grid gap-4 lg:grid-cols-2">
           <section className="rounded-xl border border-slate-200 bg-white p-5">
             <h2 className="font-semibold text-slate-900">Joins</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Optional. Leave this section empty to query only the base table.
+            </p>
             <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={addJoin}>
               <label className="text-sm text-slate-700">
                 Join type

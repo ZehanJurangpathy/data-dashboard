@@ -8,7 +8,8 @@ Allow analysts to create data queries through visual selection and configuration
 
 - Admins and Analysts can open the visual query builder and choose an enabled configured SQL Server connection.
 - The builder browses SQL Server schemas, tables, views, and columns from the selected connection.
-- Analysts can select tables and columns, configure Inner, Left, and Right joins, add row filters, sort results, group rows, aggregate values, and limit result size.
+- Analysts can build queries from a single base table without adding joins. Joins are optional; when needed, the builder supports Inner, Left, and Right joins.
+- Analysts can select tables and columns, add row filters, sort results, group rows, aggregate values, and limit result size.
 - Filters support equality, inequality, `IN`, contains, starts-with, null/not-null, and numeric or comparable-value comparisons.
 - Aggregations support Count, Sum, Average, Minimum, and Maximum.
 - Preview execution returns at most 1,000 rows and stops after 30 seconds.
@@ -21,6 +22,7 @@ Allow analysts to create data queries through visual selection and configuration
 
 - An Admin or Analyst can browse schemas, tables, views, and columns from an enabled configured connection.
 - An Admin or Analyst can select tables and columns and configure Inner, Left, or Right joins.
+- An Admin or Analyst can preview and save a query using only its base table, with no join configured.
 - The builder supports the confirmed filter operators, sorting, grouping, Count/Sum/Average/Minimum/Maximum, and a result limit.
 - Preview results are capped at 1,000 rows and timed out after 30 seconds.
 - A user can save, reopen, update, and delete a reusable query definition.

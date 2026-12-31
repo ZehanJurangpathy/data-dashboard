@@ -6,6 +6,36 @@ namespace Data.Dashboard.Repositories.Tests;
 public class VisualQuerySqlBuilderTests
 {
     [Fact]
+    public void BuildSupportsSingleTableQueryWithoutJoins()
+    {
+        var definition = new VisualQueryDefinition(
+            Guid.NewGuid(),
+            new VisualQueryTableReference("dbo", "Orders"),
+            [],
+            [
+                new VisualQueryColumn(
+                    new VisualQueryTableReference("dbo", "Orders"),
+                    "Id",
+                    null,
+                    null),
+                new VisualQueryColumn(
+                    new VisualQueryTableReference("dbo", "Orders"),
+                    "Status",
+                    null,
+                    null)
+            ],
+            [],
+            [],
+            100);
+
+        var generated = VisualQuerySqlBuilder.Build(definition);
+
+        Assert.Contains("FROM [dbo].[Orders] AS [t0]", generated.Sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("JOIN", generated.Sql, StringComparison.Ordinal);
+        Assert.Equal(["Id", "Status"], generated.OutputColumns);
+    }
+
+    [Fact]
     public void BuildCreatesParameterizedReadOnlySelectWithJoinFilterAndSort()
     {
         var definition = new VisualQueryDefinition(
