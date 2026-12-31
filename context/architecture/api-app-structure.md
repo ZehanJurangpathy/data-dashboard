@@ -37,7 +37,8 @@ Api/
 
 - EF Core is used for the application's own Microsoft SQL Server database.
 - Dapper executes read-only queries against dashboard-configured SQL Server databases.
-- Read-only access is enforced through database permissions and SQL validation.
+- Visual Query Builder execution uses parameterized generated `SELECT` statements and read-only SQL Server database permissions. Its MVP does not add application-level SQL parsing or statement allowlisting.
+- Future arbitrary-SQL workflows must define and implement additional SQL validation and allowlisting controls; database permissions remain the mandatory write boundary.
 - Commands and Queries reference MediatR.
 - The API registers and scans handlers from both the Commands and Queries assemblies.
 - Scalar provides API documentation.

@@ -10,6 +10,7 @@ public sealed class DataDashboardDbContext(DbContextOptions<DataDashboardDbConte
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<SqlServerConnection> SqlServerConnections => Set<SqlServerConnection>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<SavedQuery> SavedQueries => Set<SavedQuery>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,6 +61,15 @@ public sealed class DataDashboardDbContext(DbContextOptions<DataDashboardDbConte
             entity.Property(auditEvent => auditEvent.CorrelationId).HasMaxLength(128);
             entity.HasIndex(auditEvent => auditEvent.OccurredAtUtc);
             entity.HasIndex(auditEvent => new { auditEvent.Action, auditEvent.OccurredAtUtc });
+        });
+
+        modelBuilder.Entity<SavedQuery>(entity =>
+        {
+            entity.HasKey(query => query.Id);
+            entity.Property(query => query.Name).HasMaxLength(200).IsRequired();
+            entity.Property(query => query.DefinitionJson).IsRequired();
+            entity.HasIndex(query => query.ConnectionId);
+            entity.HasIndex(query => new { query.CreatedByUserId, query.UpdatedAtUtc });
         });
     }
 }

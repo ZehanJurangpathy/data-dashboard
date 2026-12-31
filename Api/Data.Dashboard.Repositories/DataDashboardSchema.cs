@@ -4,6 +4,39 @@ namespace Data.Dashboard.Repositories;
 
 public static class DataDashboardSchema
 {
+    public static async Task EnsureVisualQuerySchemaAsync(
+        this DataDashboardDbContext dbContext,
+        CancellationToken cancellationToken = default)
+    {
+        if (!dbContext.Database.IsSqlServer())
+        {
+            return;
+        }
+
+        const string schemaUpgrade = """
+            IF OBJECT_ID(N'dbo.SavedQueries', N'U') IS NULL
+            BEGIN
+                CREATE TABLE [dbo].[SavedQueries] (
+                    [Id] uniqueidentifier NOT NULL CONSTRAINT [PK_SavedQueries] PRIMARY KEY,
+                    [Name] nvarchar(200) NOT NULL,
+                    [ConnectionId] uniqueidentifier NOT NULL,
+                    [DefinitionJson] nvarchar(max) NOT NULL,
+                    [CreatedByUserId] uniqueidentifier NOT NULL,
+                    [CreatedAtUtc] datetimeoffset NOT NULL,
+                    [UpdatedAtUtc] datetimeoffset NOT NULL
+                );
+            END;
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_SavedQueries_ConnectionId')
+                CREATE INDEX [IX_SavedQueries_ConnectionId]
+                    ON [dbo].[SavedQueries] ([ConnectionId]);
+            IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE [name] = N'IX_SavedQueries_CreatedByUserId_UpdatedAtUtc')
+                CREATE INDEX [IX_SavedQueries_CreatedByUserId_UpdatedAtUtc]
+                    ON [dbo].[SavedQueries] ([CreatedByUserId], [UpdatedAtUtc]);
+            """;
+
+        await dbContext.Database.ExecuteSqlRawAsync(schemaUpgrade, cancellationToken);
+    }
+
     public static async Task EnsureConnectionAuditSchemaAsync(
         this DataDashboardDbContext dbContext,
         CancellationToken cancellationToken = default)
