@@ -8,6 +8,7 @@ Allow analysts to create data queries through visual selection and configuration
 
 - Admins and Analysts can open the visual query builder and choose an enabled configured SQL Server connection.
 - The builder browses SQL Server schemas, tables, views, and columns from the selected connection.
+- Schema enumeration is limited to metadata visible to the configured SQL Server login; connection setup must grant the required metadata visibility for intended tables and views.
 - Analysts can build queries from a single base table without adding joins. Joins are optional; when needed, the builder supports Inner, Left, and Right joins.
 - Analysts can select tables and columns, add row filters, sort results, group rows, aggregate values, and limit result size.
 - Filters support equality, inequality, `IN`, contains, starts-with, null/not-null, and numeric or comparable-value comparisons.

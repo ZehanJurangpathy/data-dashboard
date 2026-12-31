@@ -263,6 +263,7 @@ export default function QueryBuilderPage() {
           Base table or view
           <select
             className={fieldClass}
+            disabled={!connectionId || schema.isLoading}
             value={baseTable ? tableKey(baseTable) : ''}
             onChange={(event) =>
               setBaseTable(event.target.value ? parseTableKey(event.target.value) : null)
@@ -275,6 +276,9 @@ export default function QueryBuilderPage() {
               </option>
             ))}
           </select>
+          {connectionId && schema.isLoading && (
+            <span className="mt-1 block text-xs text-slate-500">Loading tables and columns...</span>
+          )}
         </label>
         <label className="text-sm font-medium text-slate-700">
           Result limit
@@ -290,8 +294,19 @@ export default function QueryBuilderPage() {
       </section>
 
       {schema.isError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-          {schema.error.message}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <span>{schema.error.message} Check the connection and that its SQL Server login can view database metadata.</span>
+          <button className="rounded-md border border-red-300 px-3 py-1.5 font-medium hover:bg-red-100" onClick={() => void schema.refetch()} type="button">
+            Retry
+          </button>
+        </div>
+      )}
+      {connectionId && !schema.isLoading && !schema.isError && tables.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <span>No tables or views are visible. Check that the selected database contains user tables and that the connection login has permission to view their metadata.</span>
+          <button className="rounded-md border border-amber-300 px-3 py-1.5 font-medium hover:bg-amber-100" onClick={() => void schema.refetch()} type="button">
+            Refresh
+          </button>
         </div>
       )}
 

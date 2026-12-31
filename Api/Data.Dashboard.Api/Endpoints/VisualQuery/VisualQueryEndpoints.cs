@@ -22,6 +22,7 @@ public static class VisualQueryEndpoints
             ISender sender,
             IAuditEventRepository auditEvents,
             HttpContext context,
+            ILoggerFactory loggerFactory,
             CancellationToken cancellationToken) =>
         {
             try
@@ -42,8 +43,14 @@ public static class VisualQueryEndpoints
                     "Connection", connectionId.ToString(), null, cancellationToken);
                 return Results.BadRequest(new { message = "The SQL Server connection is unavailable." });
             }
-            catch (SqlException)
+            catch (SqlException exception)
             {
+                loggerFactory.CreateLogger("VisualQuerySchema")
+                    .LogWarning(
+                        exception,
+                        "Could not read SQL Server schema for connection {ConnectionId}. SQL error {SqlErrorNumber}.",
+                        connectionId,
+                        exception.Number);
                 await AuditEventRecorder.RecordAsync(
                     auditEvents, context, "query-builder.schema", "Failed",
                     "Connection", connectionId.ToString(), null, cancellationToken);
