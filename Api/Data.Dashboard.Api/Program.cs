@@ -5,6 +5,7 @@ using Data.Dashboard.Api.Endpoints.Auth;
 using Data.Dashboard.Api.Endpoints.Audit;
 using Data.Dashboard.Api.Endpoints.Connections;
 using Data.Dashboard.Api.Endpoints.User;
+using Data.Dashboard.Api.Endpoints.VisualQuery;
 using Data.Dashboard.Domain;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -168,6 +169,7 @@ using (var scope = app.Services.CreateScope())
     await dbContext.Database.EnsureCreatedAsync();
     await dbContext.EnsureAuthenticationSchemaAsync();
     await dbContext.EnsureConnectionAuditSchemaAsync();
+    await dbContext.EnsureVisualQuerySchemaAsync();
 
     var users = scope.ServiceProvider.GetRequiredService<Data.Dashboard.Application.IApplicationUserRepository>();
     var bootstrapEmail = app.Configuration["BootstrapAdmin:Email"];
@@ -230,6 +232,7 @@ app.MapAuthEndpoints();
 app.MapUserEndpoints();
 app.MapSqlServerConnectionEndpoints();
 app.MapAuditEventEndpoints();
+app.MapVisualQueryEndpoints();
 
 app.Run();
 

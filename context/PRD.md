@@ -67,10 +67,13 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 ### Query building
 
 - The visual query builder lets analysts select tables and columns.
-- It supports table joins, row filters, sorting, grouping and aggregation, and a result-size limit.
+- It supports Inner, Left, and Right table joins; equality, inequality, `IN`, contains, starts-with, null/not-null, and comparable-value filters; sorting; grouping and Count/Sum/Average/Minimum/Maximum aggregation; and a result-size limit.
+- Saved reusable query definitions can provide data to dashboard components.
+- Saved-query names are unique case-insensitively; duplicate names are rejected when creating or renaming a query.
+- Query previews return no more than 30 rows and use a 30-second execution timeout.
 - A separate SQL editor supports complex SQL and is available only to admins and explicitly authorized analysts.
 - The visual builder and SQL editor may be used to produce data for dashboard components.
-- SQL Server access is strictly read-only for every connection and every application user. This applies to queries from both the visual builder and SQL editor.
+- SQL Server access is strictly read-only for every connection and every application user. The Visual Query Builder MVP relies on read-only SQL Server database permissions; `ApplicationIntent=ReadOnly` is routing guidance, not a write boundary.
 
 ### Dashboards and data exploration
 
@@ -115,6 +118,10 @@ An application for business analysts to connect to Microsoft SQL Server and buil
 - An admin can enter connection details for a SQL Server connection, and the connection string is stored encrypted in the application's database with the encryption key stored separately by the server.
 - Admins can manage users; the application supports Admin, Analyst, and Viewer roles and an explicit authorization for analyst SQL-editor access. User authentication and recovery follow the [authentication feature](features/authentication-authorization.md).
 - An analyst can build a query visually using tables and columns, joins, filters, sorting, grouping/aggregation, and a result-size limit.
+- A Visual Query Builder query can be saved, reopened, updated, previewed, and reused as a dashboard-component data source.
+- Visual Query Builder previews are limited to 30 rows and 30 seconds.
+- Saved-query names cannot duplicate an existing name, regardless of letter casing.
+- Visual Query Builder joins support Inner, Left, and Right; filter operators include equality, inequality, `IN`, contains, starts-with, null/not-null, and comparable-value comparisons.
 - An admin and an explicitly authorized analyst can access the separate SQL editor; an unauthorized analyst and a viewer cannot.
 - Queries from every role and query interface cannot write to SQL Server.
 - Users can create a dashboard with multiple supported component types, arrange the components, save the dashboard, and reopen it.
@@ -130,11 +137,11 @@ The following details are not decided by the confirmed MVP requirements and must
 
 - **Hosting and deployment:** Where and how will the application be hosted and deployed?
 - **Connection setup details:** Which SQL Server authentication methods, connection options, and network configurations must be supported?
-- **Read-only enforcement:** Which combination of database credentials, SQL validation, and other controls will enforce read-only access?
+- **Read-only enforcement:** The Visual Query Builder MVP uses read-only SQL Server database permissions and parameterized generated `SELECT` statements; application-level SQL validation and allowlisting remain to be defined for the future SQL editor.
 - **Dashboard sharing:** What does sharing mean (for example, named users, groups, or broader access), and who can change or revoke it?
 - **Export permissions:** Which roles may export data or dashboard results?
 - **Dashboard editing permissions:** Can multiple analysts edit a shared dashboard, and what happens when changes overlap?
-- **Query and result limits:** What maximum execution time, result size, and resource limits should apply?
+- **Query and result limits:** The Visual Query Builder MVP confirms 30 preview rows and a 30-second execution timeout. Broader dashboard-result limits remain undecided.
 - **Filter behavior:** Which filter controls and value types are needed, and how should filters be configured and propagated across components?
 - **Drill-down behavior:** What detail fields, navigation, and result presentation should a chart-value click expose?
 - **Export details:** Which file formats, component selections, and dashboard-result representations should exports support?

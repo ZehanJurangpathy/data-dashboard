@@ -14,12 +14,18 @@ export default function AppLayout() {
   const navigate = useNavigate()
   const visibleNavigation = session.data?.role === 'Admin'
     ? [
-      ...navigation,
-      { label: 'Connections', to: '/connections' },
-      { label: 'Audit log', to: '/audit' },
-      { label: 'Users', to: '/users' },
-    ]
-    : navigation
+        ...navigation,
+        { label: 'Query Builder', to: '/query-builder' },
+        { label: 'Connections', to: '/connections' },
+        { label: 'Audit log', to: '/audit' },
+        { label: 'Users', to: '/users' },
+      ]
+    : session.data?.role === 'Analyst'
+      ? [
+          ...navigation,
+          { label: 'Query Builder', to: '/query-builder' },
+        ]
+      : navigation
 
   function handleLogout() {
     logout.mutate(undefined, {

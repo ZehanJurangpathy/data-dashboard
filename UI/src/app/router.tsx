@@ -4,6 +4,7 @@ import AppLayout from '../layouts/AppLayout'
 import { ConnectionsPage } from '../features/connections'
 import { AuditPage } from '../features/audit'
 import UsersPage from '../features/users/pages/UsersPage'
+import { QueryBuilderPage, SavedQueriesPage } from '../features/query-builder'
 import {
   ChangePasswordPage,
   ForgotPasswordPage,
@@ -47,6 +48,30 @@ export const router = createBrowserRouter([
             title="Dashboards"
             description="Dashboard capabilities will be introduced in a later feature."
           />
+        ),
+      },
+      {
+        path: 'query-builder',
+        element: (
+          <ProtectedRoute allowedRoles={['Admin', 'Analyst']}>
+            <SavedQueriesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'query-builder/create',
+        element: (
+          <ProtectedRoute allowedRoles={['Admin', 'Analyst']}>
+            <QueryBuilderPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'query-builder/:queryId/edit',
+        element: (
+          <ProtectedRoute allowedRoles={['Admin', 'Analyst']}>
+            <QueryBuilderPage />
+          </ProtectedRoute>
         ),
       },
       {

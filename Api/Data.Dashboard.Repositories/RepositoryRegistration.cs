@@ -74,6 +74,8 @@ public static class RepositoryRegistration
         services.AddScoped<ISqlServerConnectionRepository, SqlServerConnectionRepository>();
         services.AddScoped<ISqlServerConnectionTester, SqlServerConnectionTester>();
         services.AddScoped<IAuditEventRepository, AuditEventRepository>();
+        services.AddScoped<ISavedQueryRepository, SavedQueryRepository>();
+        services.AddScoped<IVisualQueryRepository, VisualQueryRepository>();
         return services;
     }
 }
