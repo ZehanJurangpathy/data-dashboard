@@ -79,7 +79,7 @@ function DashboardComponentCard({
 
   return (
     <article
-      className="min-h-64 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+      className="flex min-h-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
       style={{ gridColumn: `span ${Math.min(component.width, 12)} / span ${Math.min(component.width, 12)}` }}
     >
       <h2 className="text-sm font-semibold text-slate-900">{component.title}</h2>
@@ -132,7 +132,7 @@ function ComponentVisualization({
   if (component.type === 'Kpi') {
     const value = data.rows[0]?.[yField]
     return (
-      <div className="grid h-48 place-items-center">
+      <div className="grid min-h-0 flex-1 place-items-center">
         <div className="text-center">
           <div className="text-4xl font-semibold text-slate-900">{String(value ?? '—')}</div>
           <div className="mt-1 text-xs text-slate-500">{yField}</div>
@@ -146,7 +146,7 @@ function ComponentVisualization({
 
   if (component.type === 'Pie') {
     return (
-      <div className="mt-3 h-56">
+      <div className="mt-3 min-h-0 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={chartData} dataKey={yField} nameKey={pieName} fill="#4f46e5" label />
@@ -170,5 +170,5 @@ function ComponentVisualization({
 }
 
 function ChartFrame({ children }: { children: ReactNode }) {
-  return <div className="mt-3 h-56"><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>
+  return <div className="mt-3 min-h-0 flex-1"><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>
 }
