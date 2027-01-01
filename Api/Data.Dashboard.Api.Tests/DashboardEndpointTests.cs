@@ -161,6 +161,57 @@ public class DashboardEndpointTests
     }
 
     [Fact]
+    public async Task DashboardGridLayoutMustStayInsideGrid()
+    {
+        using var factory = new DashboardApiFactory();
+        using var analyst = await CreateRoleClientAsync(factory, UserRole.Analyst);
+
+        using var widthResponse = await analyst.PostAsJsonAsync("/api/dashboards/", new
+        {
+            name = "Invalid wide component",
+            components = new[]
+            {
+                new
+                {
+                    savedQueryId = Guid.NewGuid(),
+                    type = "Table",
+                    title = "Orders",
+                    x = 0,
+                    y = 0,
+                    width = 13,
+                    height = 3,
+                    configuration = new { }
+                }
+            },
+            shares = Array.Empty<object>()
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, widthResponse.StatusCode);
+
+        using var overflowResponse = await analyst.PostAsJsonAsync("/api/dashboards/", new
+        {
+            name = "Invalid overflowing component",
+            components = new[]
+            {
+                new
+                {
+                    savedQueryId = Guid.NewGuid(),
+                    type = "Table",
+                    title = "Orders",
+                    x = 8,
+                    y = 0,
+                    width = 6,
+                    height = 3,
+                    configuration = new { }
+                }
+            },
+            shares = Array.Empty<object>()
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, overflowResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task AnalystCanUpdateDashboardComponentsAndShares()
     {
         using var factory = new DashboardApiFactory();

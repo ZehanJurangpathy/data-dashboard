@@ -6,6 +6,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
   Pie,
@@ -19,6 +20,9 @@ import {
 } from 'recharts'
 import { useDashboard, useComponentData } from '../hooks/useDashboards'
 import type { DashboardComponent, ComponentData } from '../types/dashboards'
+
+const DASHBOARD_ROW_HEIGHT = 112
+const DASHBOARD_GRID_GAP = 16
 
 export default function DashboardDetailPage() {
   const { dashboardId } = useParams()
@@ -55,7 +59,16 @@ export default function DashboardDetailPage() {
           This dashboard has no components.
         </p>
       )}
-      <div className="grid gap-4 md:grid-cols-12">
+      <div
+        className="grid gap-4 md:grid-cols-12"
+        style={{
+          gridTemplateRows: `repeat(${Math.max(
+            1,
+            ...dashboard.data.components.map((component) => component.y + component.height),
+          )}, ${DASHBOARD_ROW_HEIGHT}px)`,
+          rowGap: DASHBOARD_GRID_GAP,
+        }}
+      >
         {dashboard.data.components.map((component) => (
           <DashboardComponentCard
             dashboardId={dashboard.data.id}
@@ -79,8 +92,11 @@ function DashboardComponentCard({
 
   return (
     <article
-      className="min-h-64 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-      style={{ gridColumn: `span ${Math.min(component.width, 12)} / span ${Math.min(component.width, 12)}` }}
+      className="flex min-h-0 min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+      style={{
+        gridColumn: `${component.x + 1} / span ${Math.min(component.width, 12 - component.x)}`,
+        gridRow: `${component.y + 1} / span ${component.height}`,
+      }}
     >
       <h2 className="text-sm font-semibold text-slate-900">{component.title}</h2>
       {data.isLoading && <p className="mt-6 text-sm text-slate-500">Loading data...</p>}
@@ -132,7 +148,7 @@ function ComponentVisualization({
   if (component.type === 'Kpi') {
     const value = data.rows[0]?.[yField]
     return (
-      <div className="grid h-48 place-items-center">
+      <div className="grid min-h-0 flex-1 place-items-center">
         <div className="text-center">
           <div className="text-4xl font-semibold text-slate-900">{String(value ?? '—')}</div>
           <div className="mt-1 text-xs text-slate-500">{yField}</div>
@@ -146,10 +162,17 @@ function ComponentVisualization({
 
   if (component.type === 'Pie') {
     return (
-      <div className="mt-3 h-56">
+      <div className="mt-3 min-h-0 flex-1">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie data={chartData} dataKey={yField} nameKey={pieName} fill="#4f46e5" label />
+            <Pie data={chartData} dataKey={yField} nameKey={pieName} label>
+              {chartData.map((row, index) => (
+                <Cell
+                  fill={chartColor(component.id, String(row[pieName] ?? index))}
+                  key={`${String(row[pieName] ?? index)}-${index}`}
+                />
+              ))}
+            </Pie>
             <Tooltip />
           </PieChart>
         </ResponsiveContainer>
@@ -158,17 +181,51 @@ function ComponentVisualization({
   }
 
   if (component.type === 'Line') {
-    return <ChartFrame><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey={xField} /><YAxis /><Tooltip /><Line type="monotone" dataKey={yField} stroke="#4f46e5" /></LineChart></ChartFrame>
+    return <ChartFrame><LineChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey={xField} /><YAxis /><Tooltip /><Line type="monotone" dataKey={yField} stroke={chartColor(component.id, yField)} /></LineChart></ChartFrame>
   }
   if (component.type === 'Area') {
-    return <ChartFrame><AreaChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey={xField} /><YAxis /><Tooltip /><Area type="monotone" dataKey={yField} stroke="#4f46e5" fill="#c7d2fe" /></AreaChart></ChartFrame>
+    const color = chartColor(component.id, yField)
+    return <ChartFrame><AreaChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey={xField} /><YAxis /><Tooltip /><Area type="monotone" dataKey={yField} stroke={color} fill="#c7d2fe" /></AreaChart></ChartFrame>
   }
   if (component.type === 'Scatter') {
-    return <ChartFrame><ScatterChart><CartesianGrid /><XAxis dataKey={xField} name={xField} /><YAxis dataKey={yField} name={yField} /><Tooltip /><Scatter data={chartData} fill="#4f46e5" /></ScatterChart></ChartFrame>
+    return <ChartFrame><ScatterChart><CartesianGrid /><XAxis dataKey={xField} name={xField} /><YAxis dataKey={yField} name={yField} /><Tooltip /><Scatter data={chartData}>
+      {chartData.map((row, index) => (
+        <Cell
+          fill={chartColor(component.id, String(row[xField] ?? index))}
+          key={`${String(row[xField] ?? index)}-${index}`}
+        />
+      ))}
+    </Scatter></ScatterChart></ChartFrame>
   }
-  return <ChartFrame><BarChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey={xField} /><YAxis /><Tooltip /><Bar dataKey={yField} fill="#4f46e5" /></BarChart></ChartFrame>
+  return <ChartFrame><BarChart data={chartData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey={xField} /><YAxis /><Tooltip /><Bar dataKey={yField}>
+    {chartData.map((row, index) => (
+      <Cell
+        fill={chartColor(component.id, String(row[xField] ?? index))}
+        key={`${String(row[xField] ?? index)}-${index}`}
+      />
+    ))}
+  </Bar></BarChart></ChartFrame>
+}
+
+function chartColor(componentId: string, category: string) {
+  const hash = chartColorHash(componentId, category)
+  const hue = hash % 360
+  const saturation = 62 + ((hash >>> 8) % 18)
+  const lightness = 42 + ((hash >>> 16) % 14)
+  return `hsl(${hue} ${saturation}% ${lightness}%)`
+}
+
+function chartColorHash(componentId: string, category: string) {
+  const seed = `${componentId}:${category}`
+  let hash = 2166136261
+  for (let index = 0; index < seed.length; index += 1) {
+    hash ^= seed.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+
+  return hash >>> 0
 }
 
 function ChartFrame({ children }: { children: ReactNode }) {
-  return <div className="mt-3 h-56"><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>
+  return <div className="mt-3 min-h-0 flex-1"><ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer></div>
 }

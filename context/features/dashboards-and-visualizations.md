@@ -7,6 +7,13 @@ Let users compose query results into dashboards they can arrange, save, reopen, 
 ## Scope and behavior
 
 - Users can arrange several components on one dashboard and save and reopen the dashboard.
+- Dashboard add/edit mode provides a 12-column visual grid workspace.
+- Components can be dragged by their card handle and placed anywhere in the grid.
+- Components can be resized with drag handles. Width and height snap to grid units.
+- Component position and size are stored as `x`, `y`, `width`, and `height` values.
+- Dragging and resizing keep components within the grid and prevent them from overlapping another component.
+- Existing component positions and sizes are restored when a dashboard is edited.
+- The dashboard detail view presents components using their saved grid positions and sizes.
 - Confirmed MVP component types are:
   - Table
   - Bar chart

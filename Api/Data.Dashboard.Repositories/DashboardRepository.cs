@@ -475,7 +475,13 @@ public sealed class DashboardRepository(
             {
                 throw new ArgumentException("Component titles are required and must be 200 characters or fewer.", nameof(components));
             }
-            if (component.X < 0 || component.Y < 0 || component.Width < 1 || component.Height < 1)
+            if (component.X < 0 ||
+                component.Y < 0 ||
+                component.Width < 1 ||
+                component.Width > 12 ||
+                component.X + component.Width > 12 ||
+                component.Height < 1 ||
+                component.Height > 100)
             {
                 throw new ArgumentException("Component layout values must be valid.", nameof(components));
             }
