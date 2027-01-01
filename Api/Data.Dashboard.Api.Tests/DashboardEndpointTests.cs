@@ -160,6 +160,92 @@ public class DashboardEndpointTests
         }
     }
 
+    [Fact]
+    public async Task AnalystCanUpdateDashboardComponentsAndShares()
+    {
+        using var factory = new DashboardApiFactory();
+        using var analyst = await CreateRoleClientAsync(factory, UserRole.Analyst);
+        Guid savedQueryId;
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var repository = scope.ServiceProvider.GetRequiredService<ISavedQueryRepository>();
+            var saved = await repository.CreateAsync(
+                "Update test source",
+                new VisualQueryDefinition(
+                    Guid.NewGuid(),
+                    new VisualQueryTableReference("dbo", "Orders"),
+                    [],
+                    [new VisualQueryColumn(
+                        new VisualQueryTableReference("dbo", "Orders"),
+                        "OrderId",
+                        null,
+                        null)],
+                    [],
+                    [],
+                    30),
+                Guid.NewGuid(),
+                CancellationToken.None);
+            savedQueryId = saved.Id;
+        }
+
+        using var create = await analyst.PostAsJsonAsync("/api/dashboards/", new
+        {
+            name = "Editable dashboard",
+            components = new[]
+            {
+                new
+                {
+                    savedQueryId,
+                    type = "Table",
+                    title = "Initial title",
+                    x = 0,
+                    y = 0,
+                    width = 6,
+                    height = 3,
+                    configuration = new { xField = "OrderId", yField = "OrderId" }
+                }
+            },
+            shares = Array.Empty<object>()
+        });
+        Assert.Equal(HttpStatusCode.Created, create.StatusCode);
+        using var createdDocument = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
+        var dashboardId = createdDocument.RootElement.GetProperty("id").GetGuid();
+        var componentId = createdDocument.RootElement
+            .GetProperty("components")[0]
+            .GetProperty("id")
+            .GetGuid();
+
+        using var update = await analyst.PutAsJsonAsync($"/api/dashboards/{dashboardId}", new
+        {
+            name = "Editable dashboard",
+            components = new[]
+            {
+                new
+                {
+                    id = componentId,
+                    savedQueryId,
+                    type = "Bar",
+                    title = "Updated title",
+                    x = 6,
+                    y = 2,
+                    width = 6,
+                    height = 4,
+                    configuration = new { xField = "OrderId", yField = "OrderId" }
+                }
+            },
+            shares = Array.Empty<object>()
+        });
+
+        Assert.True(
+            update.StatusCode == HttpStatusCode.OK,
+            await update.Content.ReadAsStringAsync());
+        using var updatedDocument = JsonDocument.Parse(await update.Content.ReadAsStringAsync());
+        var updatedComponent = updatedDocument.RootElement.GetProperty("components")[0];
+        Assert.Equal("Updated title", updatedComponent.GetProperty("title").GetString());
+        Assert.Equal("Bar", updatedComponent.GetProperty("type").GetString());
+    }
+
     private static async Task<Guid> GetViewerIdAsync(DashboardApiFactory factory)
     {
         using var scope = factory.Services.CreateScope();

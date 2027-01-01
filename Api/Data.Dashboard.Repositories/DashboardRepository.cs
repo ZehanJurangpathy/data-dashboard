@@ -120,23 +120,84 @@ public sealed class DashboardRepository(
 
         dashboard.Name = name.Trim();
         dashboard.UpdatedAtUtc = timeProvider.GetUtcNow();
-        dbContext.DashboardComponents.RemoveRange(dashboard.Components);
-        dashboard.Components.Clear();
-        AddComponents(dashboard, components);
 
-        dbContext.DashboardShares.RemoveRange(dashboard.Shares);
-        dashboard.Shares.Clear();
-        foreach (var share in shares
-                     .Where(item => item.UserId != dashboard.OwnerUserId)
-                     .GroupBy(item => item.UserId)
+        var requestedComponentIds = components
+            .Where(component => component.Id.HasValue)
+            .Select(component => component.Id!.Value)
+            .ToHashSet();
+        var componentsToRemove = dashboard.Components
+            .Where(component => !requestedComponentIds.Contains(component.Id))
+            .ToList();
+        dbContext.DashboardComponents.RemoveRange(componentsToRemove);
+
+        foreach (var componentRequest in components)
+        {
+            var existing = componentRequest.Id.HasValue
+                ? dashboard.Components.SingleOrDefault(
+                    component => component.Id == componentRequest.Id.Value)
+                : null;
+            if (existing is null)
+            {
+                dashboard.Components.Add(new DashboardComponent
+                {
+                    Id = Guid.NewGuid(),
+                    DashboardId = dashboard.Id,
+                    SavedQueryId = componentRequest.SavedQueryId,
+                    Type = (Data.Dashboard.Domain.DashboardComponentType)componentRequest.Type,
+                    Title = componentRequest.Title.Trim(),
+                    X = componentRequest.X,
+                    Y = componentRequest.Y,
+                    Width = componentRequest.Width,
+                    Height = componentRequest.Height,
+                    ConfigurationJson = componentRequest.Configuration.HasValue
+                        ? componentRequest.Configuration.Value.GetRawText()
+                        : "{}"
+                });
+            }
+            else
+            {
+                existing.SavedQueryId = componentRequest.SavedQueryId;
+                existing.Type = (Data.Dashboard.Domain.DashboardComponentType)componentRequest.Type;
+                existing.Title = componentRequest.Title.Trim();
+                existing.X = componentRequest.X;
+                existing.Y = componentRequest.Y;
+                existing.Width = componentRequest.Width;
+                existing.Height = componentRequest.Height;
+                existing.ConfigurationJson = componentRequest.Configuration.HasValue
+                    ? componentRequest.Configuration.Value.GetRawText()
+                    : "{}";
+            }
+        }
+
+        var requestedShareIds = shares
+            .Where(share => share.UserId != dashboard.OwnerUserId)
+            .Select(share => share.UserId)
+            .ToHashSet();
+        var sharesToRemove = dashboard.Shares
+            .Where(share => !requestedShareIds.Contains(share.UserId))
+            .ToList();
+        dbContext.DashboardShares.RemoveRange(sharesToRemove);
+
+        foreach (var shareRequest in shares
+                     .Where(share => share.UserId != dashboard.OwnerUserId)
+                     .GroupBy(share => share.UserId)
                      .Select(group => group.First()))
         {
-            dashboard.Shares.Add(new DashboardShare
+            var existing = dashboard.Shares.SingleOrDefault(
+                share => share.UserId == shareRequest.UserId);
+            if (existing is null)
             {
-                DashboardId = dashboard.Id,
-                UserId = share.UserId,
-                CanEdit = share.CanEdit
-            });
+                dashboard.Shares.Add(new DashboardShare
+                {
+                    DashboardId = dashboard.Id,
+                    UserId = shareRequest.UserId,
+                    CanEdit = shareRequest.CanEdit
+                });
+            }
+            else
+            {
+                existing.CanEdit = shareRequest.CanEdit;
+            }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
