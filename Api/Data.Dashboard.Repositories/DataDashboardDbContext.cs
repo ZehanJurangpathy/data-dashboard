@@ -11,6 +11,9 @@ public sealed class DataDashboardDbContext(DbContextOptions<DataDashboardDbConte
     public DbSet<SqlServerConnection> SqlServerConnections => Set<SqlServerConnection>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<SavedQuery> SavedQueries => Set<SavedQuery>();
+    public DbSet<Domain.Dashboard> Dashboards => Set<Domain.Dashboard>();
+    public DbSet<DashboardComponent> DashboardComponents => Set<DashboardComponent>();
+    public DbSet<DashboardShare> DashboardShares => Set<DashboardShare>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -70,6 +73,36 @@ public sealed class DataDashboardDbContext(DbContextOptions<DataDashboardDbConte
             entity.Property(query => query.DefinitionJson).IsRequired();
             entity.HasIndex(query => query.ConnectionId);
             entity.HasIndex(query => new { query.CreatedByUserId, query.UpdatedAtUtc });
+        });
+
+        modelBuilder.Entity<Domain.Dashboard>(entity =>
+        {
+            entity.HasKey(dashboard => dashboard.Id);
+            entity.Property(dashboard => dashboard.Name).HasMaxLength(200).IsRequired();
+            entity.HasIndex(dashboard => dashboard.OwnerUserId);
+        });
+
+        modelBuilder.Entity<DashboardComponent>(entity =>
+        {
+            entity.HasKey(component => component.Id);
+            entity.Property(component => component.Title).HasMaxLength(200).IsRequired();
+            entity.Property(component => component.ConfigurationJson).IsRequired();
+            entity.HasIndex(component => component.DashboardId);
+            entity.HasIndex(component => component.SavedQueryId);
+            entity.HasOne<Domain.Dashboard>()
+                .WithMany(dashboard => dashboard.Components)
+                .HasForeignKey(component => component.DashboardId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<DashboardShare>(entity =>
+        {
+            entity.HasKey(share => new { share.DashboardId, share.UserId });
+            entity.HasIndex(share => share.UserId);
+            entity.HasOne<Domain.Dashboard>()
+                .WithMany(dashboard => dashboard.Shares)
+                .HasForeignKey(share => share.DashboardId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

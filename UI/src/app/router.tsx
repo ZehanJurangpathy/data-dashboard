@@ -6,6 +6,11 @@ import { AuditPage } from '../features/audit'
 import UsersPage from '../features/users/pages/UsersPage'
 import { QueryBuilderPage, SavedQueriesPage } from '../features/query-builder'
 import {
+  DashboardDetailPage,
+  DashboardEditorPage,
+  DashboardsPage,
+} from '../features/dashboards'
+import {
   ChangePasswordPage,
   ForgotPasswordPage,
   LoginPage,
@@ -43,11 +48,26 @@ export const router = createBrowserRouter([
       },
       {
         path: 'dashboards',
+        element: <DashboardsPage />,
+      },
+      {
+        path: 'dashboards/create',
         element: (
-          <PlaceholderPage
-            title="Dashboards"
-            description="Dashboard capabilities will be introduced in a later feature."
-          />
+          <ProtectedRoute allowedRoles={['Admin', 'Analyst']}>
+            <DashboardEditorPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'dashboards/:dashboardId',
+        element: <DashboardDetailPage />,
+      },
+      {
+        path: 'dashboards/:dashboardId/edit',
+        element: (
+          <ProtectedRoute allowedRoles={['Admin', 'Analyst']}>
+            <DashboardEditorPage />
+          </ProtectedRoute>
         ),
       },
       {
