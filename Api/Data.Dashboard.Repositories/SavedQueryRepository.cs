@@ -97,6 +97,10 @@ public sealed class SavedQueryRepository(
             return false;
         }
 
+        var components = await dbContext.DashboardComponents
+            .Where(component => component.SavedQueryId == id)
+            .ToListAsync(cancellationToken);
+        dbContext.DashboardComponents.RemoveRange(components);
         dbContext.SavedQueries.Remove(query);
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;

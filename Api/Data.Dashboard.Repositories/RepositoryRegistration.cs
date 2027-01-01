@@ -76,6 +76,7 @@ public static class RepositoryRegistration
         services.AddScoped<IAuditEventRepository, AuditEventRepository>();
         services.AddScoped<ISavedQueryRepository, SavedQueryRepository>();
         services.AddScoped<IVisualQueryRepository, VisualQueryRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
         return services;
     }
 }
