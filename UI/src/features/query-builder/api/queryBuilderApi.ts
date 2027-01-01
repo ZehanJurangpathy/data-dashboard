@@ -51,6 +51,10 @@ export async function getSavedQueries(connectionId?: string): Promise<SavedQuery
   return parseResponse<SavedQuery[]>(await authenticatedFetch(url))
 }
 
+export async function getSavedQuery(id: string): Promise<SavedQuery> {
+  return parseResponse<SavedQuery>(await authenticatedFetch(`${baseUrl}/queries/${id}`))
+}
+
 export async function saveQuery(name: string, definition: VisualQueryDefinition): Promise<SavedQuery> {
   return parseResponse<SavedQuery>(await authenticatedFetch(`${baseUrl}/queries`, {
     method: 'POST',

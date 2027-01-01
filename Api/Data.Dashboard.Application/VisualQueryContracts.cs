@@ -101,6 +101,11 @@ public sealed record SaveVisualQueryRequest(
     string Name,
     VisualQueryDefinition Definition);
 
+public static class VisualQueryLimits
+{
+    public const int MaximumPreviewRows = 30;
+}
+
 public interface IVisualQueryRepository
 {
     Task<IReadOnlyList<VisualQuerySchemaTableDto>> GetSchemaAsync(

@@ -256,7 +256,10 @@ public static class VisualQueryEndpoints
     }
 
     private static VisualQueryDefinition WithLimit(VisualQueryDefinition definition) =>
-        definition with { Limit = Math.Clamp(definition.Limit, 1, 1000) };
+        definition with
+        {
+            Limit = Math.Clamp(definition.Limit, 1, VisualQueryLimits.MaximumPreviewRows)
+        };
 
     private static Guid GetUserId(HttpContext context)
     {

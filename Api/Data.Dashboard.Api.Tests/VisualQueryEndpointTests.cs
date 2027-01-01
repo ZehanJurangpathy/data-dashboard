@@ -70,8 +70,16 @@ public class VisualQueryEndpointTests
         using var createdDocument = JsonDocument.Parse(
             await createResponse.Content.ReadAsStringAsync());
         var id = createdDocument.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal(
+            30,
+            createdDocument.RootElement.GetProperty("definition").GetProperty("limit").GetInt32());
         var responseText = createdDocument.RootElement.GetRawText();
         Assert.DoesNotContain("EncryptedConnectionString", responseText, StringComparison.Ordinal);
+
+        using var duplicateCreateResponse = await analyst.PostAsJsonAsync(
+            "/api/query-builder/queries",
+            new { name = "ORDERS PREVIEW", definition });
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateCreateResponse.StatusCode);
 
         using var updateResponse = await analyst.PutAsJsonAsync(
             $"/api/query-builder/queries/{id}",
@@ -81,6 +89,32 @@ public class VisualQueryEndpointTests
                 definition
             });
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+
+        using var sameNameUpdateResponse = await analyst.PutAsJsonAsync(
+            $"/api/query-builder/queries/{id}",
+            new
+            {
+                name = "Orders preview updated",
+                definition
+            });
+        Assert.Equal(HttpStatusCode.OK, sameNameUpdateResponse.StatusCode);
+
+        using var secondCreateResponse = await analyst.PostAsJsonAsync(
+            "/api/query-builder/queries",
+            new { name = "Another query", definition });
+        Assert.Equal(HttpStatusCode.Created, secondCreateResponse.StatusCode);
+        using var secondCreatedDocument = JsonDocument.Parse(
+            await secondCreateResponse.Content.ReadAsStringAsync());
+        var secondId = secondCreatedDocument.RootElement.GetProperty("id").GetGuid();
+
+        using var duplicateUpdateResponse = await analyst.PutAsJsonAsync(
+            $"/api/query-builder/queries/{secondId}",
+            new
+            {
+                name = "Orders preview updated",
+                definition
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, duplicateUpdateResponse.StatusCode);
 
         using var listResponse = await analyst.GetAsync(
             $"/api/query-builder/queries");

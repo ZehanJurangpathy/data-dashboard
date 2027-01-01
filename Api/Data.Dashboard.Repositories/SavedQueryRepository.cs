@@ -47,6 +47,7 @@ public sealed class SavedQueryRepository(
         Guid createdByUserId,
         CancellationToken cancellationToken)
     {
+        await EnsureNameIsAvailableAsync(name, null, cancellationToken);
         var now = timeProvider.GetUtcNow();
         var query = new SavedQuery
         {
@@ -76,6 +77,7 @@ public sealed class SavedQueryRepository(
             return null;
         }
 
+        await EnsureNameIsAvailableAsync(name, id, cancellationToken);
         query.Name = name.Trim();
         query.ConnectionId = definition.ConnectionId;
         query.DefinitionJson = JsonSerializer.Serialize(definition, JsonOptions);
@@ -98,6 +100,27 @@ public sealed class SavedQueryRepository(
         dbContext.SavedQueries.Remove(query);
         await dbContext.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    private async Task EnsureNameIsAvailableAsync(
+        string name,
+        Guid? excludedQueryId,
+        CancellationToken cancellationToken)
+    {
+        var normalizedName = name.Trim().ToUpperInvariant();
+        var matches = dbContext.SavedQueries
+            .Where(query => query.Name.ToUpper() == normalizedName);
+        if (excludedQueryId.HasValue)
+        {
+            matches = matches.Where(query => query.Id != excludedQueryId.Value);
+        }
+
+        if (await matches.AnyAsync(cancellationToken))
+        {
+            throw new ArgumentException(
+                "A saved query with this name already exists.",
+                nameof(name));
+        }
     }
 
     private static SavedQueryDto ToDto(SavedQuery query)

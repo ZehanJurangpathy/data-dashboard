@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   deleteQuery,
   getAvailableConnections,
+  getSavedQuery,
   getQuerySchema,
   getSavedQueries,
   previewQuery,
@@ -32,6 +33,14 @@ export function useSavedQueries(connectionId?: string) {
   return useQuery({
     queryKey: [...savedQueriesKey, connectionId],
     queryFn: () => getSavedQueries(connectionId),
+  })
+}
+
+export function useSavedQuery(id?: string) {
+  return useQuery({
+    queryKey: [...savedQueriesKey, 'detail', id],
+    queryFn: () => getSavedQuery(id!),
+    enabled: Boolean(id),
   })
 }
 

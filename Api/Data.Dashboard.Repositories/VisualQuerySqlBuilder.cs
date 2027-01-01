@@ -39,7 +39,9 @@ public static partial class VisualQuerySqlBuilder
         sql.Append("SELECT TOP (@__limit) ");
 
         var parameters = new DynamicParameters();
-        parameters.Add("@__limit", Math.Clamp(definition.Limit, 1, 1000));
+        parameters.Add(
+            "@__limit",
+            Math.Clamp(definition.Limit, 1, VisualQueryLimits.MaximumPreviewRows));
         var outputColumns = new List<string>();
         var groupBy = new List<string>();
         var parameterIndex = 0;

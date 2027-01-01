@@ -26,8 +26,9 @@
 - Restrict the Visual Query Builder to Admin and Analyst roles. Viewers must not browse connections, preview queries, or manage saved queries.
 - Generate parameterized `SELECT` statements only. Validate discovered table, view, and column identifiers before generating SQL.
 - Support Inner, Left, and Right joins; equality, inequality, `IN`, contains, starts-with, null/not-null, and comparison filters; sorting; grouping; Count, Sum, Average, Minimum, and Maximum; and result limits.
-- Limit previews to 1,000 rows and 30 seconds. Saved-query execution must apply the same MVP preview/resource defaults unless a later documented feature changes them.
+- Limit previews to 30 rows and 30 seconds. Saved-query execution must apply the same MVP preview/resource defaults unless a later documented feature changes them.
+- Saved-query names must be unique case-insensitively; reject duplicate names when creating or renaming a query.
 - Rely on SQL Server read-only database permissions for write protection. `ApplicationIntent=ReadOnly` is not a write boundary. Do not implement an application SQL parser or allowlist unless a separate SQL-editor specification requires it.
 - Never store or audit raw connection strings, passwords, reset tokens, access tokens, SQL filter values, or raw query SQL. Audit preview/save/update/delete/execution actions with actor, target, time, outcome, and minimal non-sensitive metadata.
-- Add focused API/repository tests for authorization, 1,000-row and 30-second limits, join/filter SQL generation, saved-query behavior, and read-only database access.
+- Add focused API/repository tests for authorization, 30-row and 30-second limits, join/filter SQL generation, saved-query behavior, and read-only database access.
 - Verify the implementation on `visual-query-builder-mvp`; run relevant tests and builds before raising a PR targeting `main`. Do not merge unless the user explicitly requests it.

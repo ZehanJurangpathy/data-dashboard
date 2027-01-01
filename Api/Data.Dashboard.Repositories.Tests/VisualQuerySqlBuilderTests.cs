@@ -127,6 +127,29 @@ public class VisualQuerySqlBuilderTests
     }
 
     [Fact]
+    public void BuildCapsPreviewRowLimitAtThirty()
+    {
+        var definition = new VisualQueryDefinition(
+            Guid.NewGuid(),
+            new VisualQueryTableReference("dbo", "Orders"),
+            [],
+            [
+                new VisualQueryColumn(
+                    new VisualQueryTableReference("dbo", "Orders"),
+                    "Id",
+                    null,
+                    null)
+            ],
+            [],
+            [],
+            1000);
+
+        var generated = VisualQuerySqlBuilder.Build(definition);
+
+        Assert.Equal(30, generated.Parameters.Get<int>("@__limit"));
+    }
+
+    [Fact]
     public void BuildRejectsIdentifierInjection()
     {
         var definition = new VisualQueryDefinition(

@@ -16,7 +16,7 @@ public sealed class VisualQueryRepository(
     SqlServerConnectionTlsOptions tlsOptions,
     ILogger<VisualQueryRepository> logger) : IVisualQueryRepository
 {
-    private const int PreviewLimit = 1000;
+    private const int PreviewLimit = VisualQueryLimits.MaximumPreviewRows;
     private const int PreviewTimeoutSeconds = 30;
 
     public async Task<IReadOnlyList<VisualQuerySchemaTableDto>> GetSchemaAsync(

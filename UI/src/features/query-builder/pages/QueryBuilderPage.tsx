@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   useAvailableConnections,
-  useDeleteQuery,
   usePreviewQuery,
   useQuerySchema,
   useSaveQuery,
-  useSavedQueries,
+  useSavedQuery,
   useUpdateQuery,
 } from '../hooks/useQueryBuilder'
 import type {
@@ -19,8 +19,10 @@ import type {
   VisualQueryFilterOperator,
   VisualQueryJoinType,
   VisualQuerySortDirection,
+  SavedQuery,
 } from '../types/queryBuilder'
 
+const maximumPreviewRows = 30
 const fieldClass =
   'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20'
 const buttonClass =
@@ -39,23 +41,59 @@ function parseTableKey(value: string): TableReference {
 }
 
 export default function QueryBuilderPage() {
+  const { queryId } = useParams<{ queryId: string }>()
+  const savedQuery = useSavedQuery(queryId)
+
+  if (queryId && savedQuery.isLoading) {
+    return <p className="text-sm text-slate-500">Loading saved query...</p>
+  }
+
+  if (queryId && savedQuery.isError) {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-red-700" role="alert">{savedQuery.error.message}</p>
+        <Link className="text-sm font-medium text-indigo-700 hover:text-indigo-800" to="/query-builder">
+          Back to saved queries
+        </Link>
+      </div>
+    )
+  }
+
+  if (queryId && !savedQuery.data) {
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-red-700" role="alert">The saved query could not be found.</p>
+        <Link className="text-sm font-medium text-indigo-700 hover:text-indigo-800" to="/query-builder">
+          Back to saved queries
+        </Link>
+      </div>
+    )
+  }
+
+  return <QueryBuilderEditor key={queryId ?? 'new'} savedQuery={savedQuery.data} />
+}
+
+function QueryBuilderEditor({ savedQuery }: { savedQuery?: SavedQuery }) {
+  const queryId = savedQuery?.id
+  const navigate = useNavigate()
   const connections = useAvailableConnections()
-  const [connectionId, setConnectionId] = useState('')
+  const [connectionId, setConnectionId] = useState(savedQuery?.connectionId ?? '')
   const schema = useQuerySchema(connectionId || undefined)
-  const savedQueries = useSavedQueries(connectionId || undefined)
   const preview = usePreviewQuery()
   const saveQuery = useSaveQuery()
   const updateQuery = useUpdateQuery()
-  const deleteQuery = useDeleteQuery()
 
-  const [baseTable, setBaseTable] = useState<TableReference | null>(null)
-  const [joins, setJoins] = useState<Join[]>([])
-  const [columns, setColumns] = useState<Column[]>([])
-  const [filters, setFilters] = useState<Filter[]>([])
-  const [sorts, setSorts] = useState<Sort[]>([])
-  const [limit, setLimit] = useState(100)
-  const [queryName, setQueryName] = useState('')
-  const [selectedQueryId, setSelectedQueryId] = useState('')
+  const [baseTable, setBaseTable] = useState<TableReference | null>(
+    savedQuery?.definition.baseTable ?? null,
+  )
+  const [joins, setJoins] = useState<Join[]>(savedQuery?.definition.joins ?? [])
+  const [columns, setColumns] = useState<Column[]>(savedQuery?.definition.columns ?? [])
+  const [filters, setFilters] = useState<Filter[]>(savedQuery?.definition.filters ?? [])
+  const [sorts, setSorts] = useState<Sort[]>(savedQuery?.definition.sorts ?? [])
+  const [limit, setLimit] = useState(
+    Math.min(maximumPreviewRows, savedQuery?.definition.limit ?? maximumPreviewRows),
+  )
+  const [queryName, setQueryName] = useState(savedQuery?.name ?? '')
 
   const [joinTable, setJoinTable] = useState('')
   const [joinLeftTable, setJoinLeftTable] = useState('')
@@ -99,7 +137,7 @@ export default function QueryBuilderPage() {
       columns,
       filters,
       sorts,
-      limit: Math.min(1000, Math.max(1, limit)),
+      limit: Math.min(maximumPreviewRows, Math.max(1, limit)),
     }
   }
 
@@ -117,9 +155,9 @@ export default function QueryBuilderPage() {
   }
 
   function handleSave() {
-    if (selectedQueryId) {
+    if (queryId) {
       updateQuery.mutate({
-        id: selectedQueryId,
+        id: queryId,
         name: queryName,
         definition: currentDefinition(),
       })
@@ -127,31 +165,8 @@ export default function QueryBuilderPage() {
       saveQuery.mutate({
         name: queryName,
         definition: currentDefinition(),
-      })
-    }
-  }
-
-  function handleSavedQueryChange(id: string) {
-    setSelectedQueryId(id)
-    const saved = savedQueries.data?.find((item) => item.id === id)
-    if (!saved) return
-    setQueryName(saved.name)
-    setConnectionId(saved.connectionId)
-    setBaseTable(saved.definition.baseTable)
-    setJoins(saved.definition.joins)
-    setColumns(saved.definition.columns)
-    setFilters(saved.definition.filters)
-    setSorts(saved.definition.sorts)
-    setLimit(saved.definition.limit)
-  }
-
-  function handleDelete() {
-    if (selectedQueryId) {
-      deleteQuery.mutate(selectedQueryId, {
-        onSuccess: () => {
-          setSelectedQueryId('')
-          setQueryName('')
-        },
+      }, {
+        onSuccess: (query) => navigate(`/query-builder/${query.id}/edit`, { replace: true }),
       })
     }
   }
@@ -233,15 +248,22 @@ export default function QueryBuilderPage() {
 
   const result = preview.data
   const operationError = preview.error?.message
+    ?? saveQuery.error?.message
+    ?? updateQuery.error?.message
   const previewDisabled =
     preview.isPending || !connectionId || !baseTable || columns.length === 0
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900">Visual Query Builder</h1>
+        <Link className="text-sm font-medium text-indigo-700 hover:text-indigo-800" to="/query-builder">
+          Back to saved queries
+        </Link>
+        <h1 className="mt-3 text-2xl font-semibold text-slate-900">
+          {queryId ? 'Edit query' : 'Create query'}
+        </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Build a read-only query and preview up to 1,000 rows.
+          Build a read-only query and preview up to {maximumPreviewRows} rows.
         </p>
       </header>
 
@@ -284,7 +306,7 @@ export default function QueryBuilderPage() {
           Result limit
           <input
             className={fieldClass}
-            max={1000}
+            max={maximumPreviewRows}
             min={1}
             type="number"
             value={limit}
@@ -487,13 +509,6 @@ export default function QueryBuilderPage() {
       {connectionId && baseTable && (
         <section className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-5">
           <label className="min-w-64 flex-1 text-sm font-medium text-slate-700">
-            Saved query
-            <select className={fieldClass} value={selectedQueryId} onChange={(event) => handleSavedQueryChange(event.target.value)}>
-              <option value="">New query</option>
-              {savedQueries.data?.map((query) => <option key={query.id} value={query.id}>{query.name}</option>)}
-            </select>
-          </label>
-          <label className="min-w-64 flex-1 text-sm font-medium text-slate-700">
             Query name
             <input className={fieldClass} value={queryName} onChange={(event) => setQueryName(event.target.value)} />
           </label>
@@ -501,11 +516,8 @@ export default function QueryBuilderPage() {
             {preview.isPending ? 'Running...' : 'Preview'}
           </button>
           <button className={buttonClass} disabled={!queryName.trim() || columns.length === 0 || saveQuery.isPending || updateQuery.isPending} onClick={handleSave} type="button">
-            {selectedQueryId ? 'Update query' : 'Save query'}
+            {queryId ? 'Update query' : 'Save query'}
           </button>
-          {selectedQueryId && (
-            <button className={`${buttonClass} text-red-700`} disabled={deleteQuery.isPending} onClick={handleDelete} type="button">Delete</button>
-          )}
         </section>
       )}
 
